@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL to Python - compiler workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#e8edf2; --surface:#fbfcfd; --sunk:#f1f4f8; --ink:#14213d; --muted:#5a6a82; --line:#d2dae4;
+  --err:#c42b3a; --err-bg:#fdecee;
+  --c-tokens:#2f78d1; --c-ast:#7a58c7; --c-semantic:#14917f; --c-optimize:#c98213; --c-tac:#c0407a; --c-python:#4a8a24; --c-result:#14213d;
+  --sans:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --kw:#1b3fa0; --str:#1d7a46; --num:#b4570a; --fn:#8a3aa8; --com:#8793a6;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ground);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--c-tokens);outline-offset:2px}
+
+header{max-width:1560px;margin:0 auto;padding:22px 22px 4px;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em}
+header h1 span{font-weight:500;color:var(--muted)}
+header p{margin:0;color:var(--muted)}
+
+.app{max-width:1560px;margin:0 auto;padding:16px 22px 28px;display:grid;grid-template-columns:minmax(340px,440px) minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.left{display:flex;flex-direction:column;gap:18px}
+.right{display:flex;flex-direction:column;gap:18px;min-width:0}
+.card-head{display:flex;align-items:center;gap:10px;padding:12px 14px 0}
+.card-head h2{margin:0;font-size:15px;font-weight:700}
+.card-head .spacer{flex:1}
+
+/* ---------- editor ---------- */
+.editor-wrap{padding:10px 14px 0}
+.editor{position:relative;border:1px solid var(--line);border-radius:6px;background:#fff;height:200px;overflow:hidden}
+.editor:focus-within{border-color:var(--c-tokens);box-shadow:0 0 0 3px #2f78d125}
+.editor pre,.editor textarea{position:absolute;inset:0;margin:0;padding:12px 14px;font:14px/1.6 var(--mono);white-space:pre-wrap;word-wrap:break-word;overflow:auto;tab-size:2;letter-spacing:0}
+.editor pre{pointer-events:none;color:var(--ink)}
+.editor textarea{background:transparent;color:transparent;caret-color:var(--ink);border:0;outline:0;resize:none;width:100%;height:100%}
+.editor textarea::selection{background:#2f78d130;color:transparent}
+.kw{color:var(--kw);font-weight:700}.str{color:var(--str)}.num{color:var(--num)}.fn{color:var(--fn)}.com{color:var(--com);font-style:italic}.col{color:#0d6a5c}
+.bad{background:var(--err-bg);box-shadow:inset 0 -2px 0 var(--err);border-radius:2px}
+.editor-foot{display:flex;align-items:center;gap:10px;padding:10px 14px 14px;flex-wrap:wrap}
+.editor-foot select{flex:1 1 0;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 8px;font-size:14px}
+.status{order:-1;flex:1 1 100%;min-height:20px;font-size:13px;line-height:1.4;color:var(--muted)}
+.status.bad-s{color:var(--err);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 12px;font-weight:600;font-size:14px}
+.btn:hover{background:var(--sunk)}
+.btn.primary{flex:none;background:var(--ink);border-color:var(--ink);color:#fff;padding:8px 18px}
+.btn.primary:hover{background:#26365c}
+.btn.small{padding:4px 10px;font-size:13px}
+kbd{font:12px var(--mono);background:var(--sunk);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--muted)}
+
+/* ---------- tables ---------- */
+.tabs-row{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 0;align-items:center}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 12px;font-size:14px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.cols{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 0}
+.colchip{display:inline-flex;gap:6px;align-items:baseline;border:1px solid var(--line);background:var(--sunk);border-radius:6px;padding:2px 8px;font:13px var(--mono);cursor:pointer}
+.colchip:hover{border-color:var(--c-semantic)}
+.colchip i{font-style:normal;color:var(--muted);font-size:11px}
+.hint{padding:6px 14px 0;color:var(--muted);font-size:13px}
+.preview{margin:10px 14px 14px;border:1px solid var(--line);border-radius:6px;max-height:230px;overflow:auto;background:#fff}
+.drop{outline:2px dashed var(--c-semantic);outline-offset:-6px}
+
+table.grid{border-collapse:collapse;width:100%;font-size:13.5px}
+table.grid th{position:sticky;top:0;background:var(--sunk);text-align:left;font-weight:600;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.grid td{padding:5px 10px;border-bottom:1px solid #e9eef4;white-space:nowrap;font-family:var(--mono);font-size:13px}
+table.grid tr:last-child td{border-bottom:0}
+table.grid .r{text-align:right}
+.null{color:var(--muted);font-style:italic;font-family:var(--sans)}
+
+/* ---------- pipeline strip ---------- */
+.pipe{display:grid;grid-template-columns:repeat(7,minmax(104px,1fr));overflow-x:auto}
+.node{position:relative;text-align:left;border:0;background:transparent;padding:16px 12px 12px;border-radius:0;min-width:104px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+.node:first-child{border-radius:11px 0 0 11px}.node:last-child{border-radius:0 11px 11px 0}
+.node::before{content:"";position:absolute;left:34px;right:-12px;top:24px;height:2px;background:var(--line)}
+.node:last-child::before{display:none}
+.node.done::before{background:var(--hue)}
+.node:hover:not(:disabled){background:var(--sunk)}
+.node[aria-selected="true"]{background:var(--sunk);box-shadow:inset 0 -3px 0 var(--hue)}
+.node:disabled{cursor:default}
+.dot{position:relative;z-index:1;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);background:var(--surface);margin-bottom:10px;font-size:11px;font-weight:800;color:#fff;line-height:1}
+.node.done .dot{background:var(--hue);border-color:var(--hue)}
+.node.fail .dot{background:var(--err);border-color:var(--err)}
+.node .nm{display:block;font-weight:700;font-size:14px;line-height:1.2}
+.node .st{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
+.node.fail .st{color:var(--err);font-weight:600}
+.node:disabled .nm{color:#8a97aa}
+.node[data-id=tokens]{--hue:var(--c-tokens)}.node[data-id=ast]{--hue:var(--c-ast)}.node[data-id=semantic]{--hue:var(--c-semantic)}
+.node[data-id=optimize]{--hue:var(--c-optimize)}.node[data-id=tac]{--hue:var(--c-tac)}.node[data-id=python]{--hue:var(--c-python)}.node[data-id=result]{--hue:var(--c-result)}
+@keyframes pop{0%{transform:scale(.4);opacity:.2}70%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+.reveal .node.done .dot{animation:pop .32s ease-out both;animation-delay:calc(var(--i) * 70ms)}
+@media (prefers-reduced-motion:reduce){.reveal .node.done .dot{animation:none}}
+
+/* ---------- phase panel ---------- */
+.panel{min-height:380px}
+.panel-top{display:flex;gap:12px;align-items:flex-start;padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+.panel-top h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em;flex:none}
+.panel-top p{margin:2px 0 0;color:var(--muted);max-width:68ch}
+.panel-top .grow{flex:1;min-width:0}
+.panel-body{padding:16px 18px 18px}
+.panel-body h3{margin:18px 0 8px;font-size:14px;font-weight:700}
+.panel-body h3:first-child{margin-top:0}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.maxh{max-height:520px}
+.codebox{margin:0;font:13.5px/1.65 var(--mono);background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow:auto;white-space:pre}
+.codebox.lines{padding-left:0;counter-reset:ln}
+.codebox.lines .ln{display:block;padding-left:56px;position:relative;min-height:1.65em}
+.codebox.lines .ln::before{counter-increment:ln;content:counter(ln);position:absolute;left:0;width:42px;text-align:right;color:#a3aebf;font-size:12px}
+.kind{display:inline-block;border-radius:4px;padding:0 7px;font:12px/20px var(--mono);background:var(--sunk)}
+.kind.KEYWORD{background:#e3ebfa;color:var(--kw)}.kind.IDENT{background:#dff3ee;color:#0d6a5c}.kind.INT,.kind.FLOAT{background:#fbeedd;color:var(--num)}
+.kind.STRING{background:#e0f2e7;color:var(--str)}.kind.OP{background:#f1e4f6;color:var(--fn)}.kind.EOF{background:#eceff3;color:var(--muted)}
+.tag{display:inline-block;border-radius:999px;background:var(--sunk);border:1px solid var(--line);padding:0 9px;font:12.5px/20px var(--mono)}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.rule{display:grid;grid-template-columns:190px 1fr;gap:6px 16px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.rule:first-child{border-top:0;padding-top:0}
+.rule b{font-weight:700}
+.rule code,.pair code{font:13px var(--mono);background:var(--sunk);border-radius:4px;padding:1px 6px}
+.arrow{color:var(--c-optimize);font-weight:700;margin:0 6px}
+.pair{display:grid;grid-template-columns:70px 1fr;gap:4px 14px;padding:6px 0;align-items:baseline}
+.empty{padding:26px 6px;color:var(--muted)}
+.err-box{border:1px solid #efb7be;background:var(--err-bg);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.err-box strong{color:var(--err)}
+.err-box pre{margin:8px 0 0;font:13.5px/1.5 var(--mono);white-space:pre-wrap}
+.notice{color:var(--muted);font-size:13px;margin-top:8px}
+
+/* ast tree */
+.tree{font:13.5px/1.5 var(--mono);padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:auto;max-height:560px}
+.tree ul{list-style:none;margin:0;padding-left:20px;border-left:1px solid var(--line)}
+.tree>ul{border-left:0;padding-left:0}
+.tree summary{cursor:pointer;padding:1px 0;list-style:none}
+.tree summary::-webkit-details-marker{display:none}
+.tree summary::before{content:"+";display:inline-block;width:16px;color:var(--muted);font-weight:700}
+.tree details[open]>summary::before{content:"-"}
+.tree .leaf{padding:1px 0 1px 16px}
+.nf{color:var(--muted);margin-right:6px}.nt{font-weight:700;color:var(--c-ast)}.na{color:var(--ink);margin-left:8px}.na em{font-style:normal;color:var(--muted)}
+
+.tac .lab{font-weight:800;color:var(--c-tac)}.tac .stg{font-weight:800}.tac .tmp{color:var(--c-semantic)}.tac .agg{color:var(--c-optimize)}.tac .ret{color:var(--c-ast);font-weight:700}
+
+/* syntax tree diagram */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:4px 11px;font-size:13px;font-weight:600}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.panel.full{position:fixed;inset:12px;z-index:60;overflow:auto;box-shadow:0 0 0 100vmax rgba(20,33,61,.6)}
+.panel.full .diagram{max-height:calc(100vh - 235px)}
+.diagram{overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fff;max-height:640px;background-image:radial-gradient(#e3e9f0 1px,transparent 1px);background-size:18px 18px}
+.diagram svg{display:block;margin:0 auto}
+.tn rect{stroke-width:1.5;rx:7}
+.tn{cursor:pointer}
+.tn:hover rect{filter:brightness(.97);stroke-width:2.2}
+.tn .tl{font:700 12.5px var(--sans);fill:var(--ink)}
+.tn .ts{font:12px var(--mono);fill:#3d4b63}
+.tn .tb{font:700 11px var(--sans);fill:#fff}
+.tn.stmt rect{fill:#ece6fa;stroke:#7a58c7}.tn.part rect{fill:#e0f3f0;stroke:#14917f}.tn.col rect{fill:#e3f1d9;stroke:#4a8a24}
+.tn.lit rect{fill:#fcefd8;stroke:#c98213}.tn.op rect{fill:#e1ecfb;stroke:#2f78d1}.tn.fn rect{fill:#f9e0ec;stroke:#c0407a}
+.tedge{fill:none;stroke:#9aa8bd;stroke-width:1.5}
+.telab{font:italic 11.5px var(--sans);fill:#5a6a82;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid}
+/* statements bar, extra node states, message boxes */
+.stmts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.stmts .lbl{color:var(--muted);font-size:13px;margin-right:2px}
+.schip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 12px 3px 9px;font-size:13.5px;font-weight:600;max-width:240px}
+.schip span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.schip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.schip i{font-style:normal;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10px;color:#fff;background:var(--c-python);flex:none}
+.schip.bad i{background:var(--err)}.schip.pend i{background:var(--muted)}
+.node.na .dot{border-style:dashed;background:transparent}
+.node.na .nm,.node.na .st{color:#8a97aa}
+.node.pend .dot{background:var(--surface);border-color:var(--c-result)}
+.msg{display:flex;gap:10px;align-items:flex-start;border:1px solid #bfdcb0;background:#eef7e8;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.msg b{color:#2f6a12}
+.msg.info{border-color:#c9d6ea;background:#eef3fb}.msg.info b{color:var(--c-tokens)}
+.dbrow{display:flex;gap:8px;align-items:center;padding:10px 14px 0}
+.dbrow select{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 8px;font-size:14px;font-weight:600}
+.dbrow label{color:var(--muted);font-size:13px}
+.vtag{font-size:11px;color:var(--c-ast);border:1px solid #d9cff0;border-radius:4px;padding:0 5px;margin-left:5px;font-weight:600}
+.pk{color:var(--c-optimize);font-weight:700;font-size:11px}
+.editor-foot select{max-width:none}
+@media (max-width:980px){.app{grid-template-columns:1fr}.left{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <h1>SQL to Python <span>compiler workbench</span></h1>
+  <p>Write a query and watch it pass through each phase of the compiler.</p>
+</header>
+
+<main class="app">
+  <section class="left">
+    <div class="card" id="editorCard">
+      <div class="card-head"><h2>Query</h2><span class="spacer"></span><span class="hint" style="padding:0">Compiles as you type</span></div>
+      <div class="editor-wrap">
+        <div class="editor">
+          <pre id="hl" aria-hidden="true"></pre>
+          <textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL query"></textarea>
+        </div>
+      </div>
+      <div class="editor-foot">
+        <select id="examples" aria-label="Example queries"></select>
+        <span class="status" id="status"></span>
+        <button class="btn primary" id="run" title="Ctrl+Enter">Run query</button>
+      </div>
+    </div>
+
+    <div class="card" id="tablesCard">
+      <div class="card-head"><h2>Databases</h2><span class="spacer"></span>
+        <button class="btn small" id="resetData" title="Reload the sample data and drop everything you created">Reset</button>
+        <button class="btn small" id="addCsv">Add CSV</button>
+        <input type="file" id="file" accept=".csv,text/csv" hidden>
+      </div>
+      <div class="dbrow"><label for="dbSel">Current database</label><select id="dbSel"></select></div>
+      <div class="tabs-row" id="tableTabs" role="group" aria-label="Tables"></div>
+      <div class="cols" id="colList"></div>
+      <div class="hint" id="colHint">Click a column to insert it into the query. Drop a CSV file here to add a table to the current database.</div>
+      <div class="preview" id="preview"></div>
+    </div>
+  </section>
+
+  <section class="right">
+ <div class="stmts" id="stmts" hidden></div>
+    <div class="card pipe" id="pipe" role="tablist" aria-label="Compiler phases"></div>
+    <div class="card panel" id="panel" role="tabpanel"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const PHASES = [
+  {id:"tokens",   name:"Tokens",     blurb:"The lexer reads the script and splits it into tokens: keywords, names, numbers, strings and operators. Each token keeps its line and column."},
+  {id:"ast",      name:"Syntax tree",blurb:"The parser checks the statement against the SQL grammar and builds an abstract syntax tree (AST) that shows how the parts nest."},
+  {id:"semantic", name:"Checks",     blurb:"Semantic analysis looks up databases, tables and columns, type-checks every expression, resolves joins and subqueries, and enforces the GROUP BY and constraint rules."},
+  {id:"optimize", name:"Optimize",   blurb:"The optimizer rewrites expressions into a cheaper, equivalent form: folding constants, simplifying logic and dropping filters that never remove rows. It also works inside joins and subqueries."},
+  {id:"tac",      name:"Three-address code", blurb:"The statement becomes a pipeline of steps. Each row-level expression is lowered into simple instructions of the form t1 = a op b, reusing repeated sub-expressions. Subqueries get their own programs."},
+  {id:"python",   name:"Python",     blurb:"The code generator turns the intermediate code into Python: a standalone query(tables) function for SELECT, or an execute(db) function for statements that change or inspect the databases."},
+  {id:"result",   name:"Result",     blurb:"The generated Python runs against the current database."},
+];
+const WORDS = ("SELECT FROM WHERE GROUP BY HAVING ORDER ASC DESC LIMIT OFFSET AND OR NOT IN BETWEEN LIKE IS NULL TRUE FALSE AS DISTINCT JOIN INNER LEFT RIGHT FULL OUTER CROSS ON USING UNION INTERSECT EXCEPT ALL CASE WHEN THEN ELSE END WITH " +
+  "CREATE DROP ALTER TABLE DATABASE SCHEMA VIEW USE SHOW DESCRIBE EXPLAIN INSERT INTO VALUES UPDATE SET DELETE TRUNCATE IF EXISTS PRIMARY KEY DEFAULT UNIQUE ADD COLUMN RENAME TO REPLACE DATABASES TABLES COLUMNS " +
+  "INT INTEGER BIGINT SMALLINT FLOAT DOUBLE REAL DECIMAL NUMERIC VARCHAR CHAR TEXT BOOLEAN BOOL DATE DATETIME TIMESTAMP").split(" ");
+const KEYWORDS = new Set(WORDS);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const state = { astView:"diagram", astFull:false, astScale:null, astTree:null, astKey:"", collapsed:new Set(), db:{current:null, databases:[], tables:[], examples:[]}, active:null, resp:null, sel:0, preferred:"python", timer:null, seq:0 };
+const sqlEl = $("sql"), hlEl = $("hl");
+
+async function api(path, body){
+  const r = await fetch(path, body !== undefined ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  const j = await r.json();
+  if(!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+/* ---------- which statement / phases are on screen ---------- */
+function cur(){
+  const r = state.resp; if(!r) return null;
+  if(r.statements && r.statements.length){
+    const e = r.statements.find(x => x.index === state.sel) || r.statements[r.statements.length-1];
+    return {phases:e.phases, failed:e.failed, kind:e.kind, entry:e};
+  }
+  return {phases:r.phases, failed:r.failed, kind:null, entry:null};
+}
+const usable = st => st === "ok" || st === "pending";
+function shownPhase(){
+  const c = cur(); if(!c) return null;
+  const p = c.phases[state.preferred];
+  if(p && usable(p.status)) return state.preferred;
+  if(c.failed) return c.failed;
+  return ["python","semantic","ast","tokens"].find(id => usable(c.phases[id].status)) || "tokens";
+}
+
+/* ---------- editor highlighting ---------- */
+function errorOffsets(){
+  const c = cur(); if(!c || !c.failed) return [];
+  const errs = c.phases[c.failed].errors || [];
+  const lines = sqlEl.value.split("\n"), out = [];
+  for(const e of errs){
+    if(!e.line) continue;
+    let off = 0;
+    for(let i=0;i<e.line-1 && i<lines.length;i++) off += lines[i].length + 1;
+    out.push(off + e.col - 1);
+  }
+  return out;
+}
+function highlight(){
+  const text = sqlEl.value, bad = errorOffsets();
+  const t = state.db.tables.find(t => t.name === state.active);
+  const cols = new Set(((t||{}).columns||[]).map(c => c.name.toLowerCase()));
+  const re = /(--[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|('(?:[^']|'')*'?)|("[^"]*"?|`[^`]*`?)|(\d+(?:\.\d+)?)|([A-Za-z_]\w*)|([\s\S])/g;
+  let html = "", m;
+  while((m = re.exec(text))){
+    const start = m.index, end = start + m[0].length;
+    let cls = "";
+    if(m[1]) cls = "com"; else if(m[2]) cls = "str"; else if(m[3]) cls = "col"; else if(m[4]) cls = "num";
+    else if(m[5]){
+      if(KEYWORDS.has(m[5].toUpperCase()) && !(cols.has(m[5].toLowerCase()) && !/^(SELECT|FROM|WHERE|GROUP|ORDER|BY|AND|OR|AS|ON|JOIN)$/i.test(m[5]))) cls = "kw";
+      else if(text[end] === "(") cls = "fn";
+      else if(cols.has(m[5].toLowerCase())) cls = "col";
+    }
+    if(bad.some(o => o >= start && o < end && !/^\s$/.test(m[0]))) cls += " bad";
+    html += cls ? `<span class="${cls}">${esc(m[0])}</span>` : esc(m[0]);
+  }
+  if(bad.some(o => o >= text.length)) html += `<span class="bad"> </span>`;
+  hlEl.innerHTML = html + "\n";
+  hlEl.scrollTop = sqlEl.scrollTop; hlEl.scrollLeft = sqlEl.scrollLeft;
+}
+sqlEl.addEventListener("scroll", () => { hlEl.scrollTop = sqlEl.scrollTop; hlEl.scrollLeft = sqlEl.scrollLeft; });
+sqlEl.addEventListener("input", () => { highlight(); schedule(); });
+sqlEl.addEventListener("keydown", e => {
+  if((e.ctrlKey || e.metaKey) && e.key === "Enter"){ e.preventDefault(); run(true); }
+  if(e.key === "Tab"){ e.preventDefault(); insertAtCursor("  "); }
+});
+function insertAtCursor(txt){
+  const s = sqlEl.selectionStart, e = sqlEl.selectionEnd;
+  sqlEl.setRangeText(txt, s, e, "end"); sqlEl.focus();
+  highlight(); schedule();
+}
+
+/* ---------- compile / run ---------- */
+function schedule(){ clearTimeout(state.timer); state.timer = setTimeout(() => run(false), 350); }
+async function run(explicit){
+  clearTimeout(state.timer);
+  const sql = sqlEl.value, id = ++state.seq;
+  if(!sql.trim()){ state.resp = null; render(false); return; }
+  let resp;
+  try { resp = await api("/api/compile", {sql, dry:!explicit}); }
+  catch(err){ setStatus("Cannot reach the compiler server: " + err.message, true); return; }
+  if(id !== state.seq) return;
+  if(resp.dry_skipped){ setStatus(`${resp.count} statements. Press Run query (Ctrl+Enter) to execute them in order.`, false); return; }
+  state.resp = resp;
+  state.sel = resp.selected || 0;
+  const c = cur();
+  if(explicit && c && !c.failed && c.phases.result.status === "ok") state.preferred = "result";
+  render(explicit && resp.ok);
+  if(explicit) await refreshState();
+}
+async function refreshState(){
+  try{ state.db = await api("/api/state"); }catch(e){ return; }
+  if(!state.db.tables.some(t => t.name === state.active)) state.active = state.db.tables.length ? state.db.tables[0].name : null;
+  renderTables(); highlight();
+}
+
+/* ---------- rendering ---------- */
+function phaseStat(id, p){
+  if(p.status === "error") return "error";
+  if(p.status === "skipped") return "not reached";
+  if(p.status === "na") return "not needed";
+  const d = p.data;
+  switch(id){
+    case "tokens":   return `${d.tokens.length} tokens`;
+    case "ast":      return `${d.nodes} nodes`;
+    case "semantic": return d.outputs ? `${d.outputs.length} column${d.outputs.length===1?"":"s"}` : "checked";
+    case "optimize": return d.steps.length ? `${d.steps.length} rewrite${d.steps.length===1?"":"s"}` : "no changes";
+    case "tac":      return `${d.instructions} instruction${d.instructions===1?"":"s"}`;
+    case "python":   return `${d.lines} lines`;
+    case "result":
+      if(p.status === "pending") return "press Run";
+      if(d.columns.length) return `${d.total} row${d.total===1?"":"s"}`;
+      return d.affected != null ? `${d.affected} affected` : "done";
+  }
+}
+function render(reveal){ renderStatus(); renderStmts(); highlight(); renderPipe(reveal); renderPanel(); }
+function renderStatus(){
+  const r = state.resp;
+  if(!r){ setStatus("Type a query to compile it.", false); return; }
+  const c = cur();
+  if(c.failed){
+    const e = c.phases[c.failed].errors[0];
+    const where = e.line ? ` (line ${e.line}, col ${e.col})` : "";
+    const pre = r.statements && r.statements.length > 1 ? `Statement ${state.sel + 1}: ` : "";
+    setStatus(`${pre}${e.phase} error${where}: ${e.message}`, true); return;
+  }
+  const res = c.phases.result;
+  if(r.statements.length > 1){ setStatus(r.ok ? `All ${r.statements.length} statements ran.` : "Ready.", false); return; }
+  if(res.status === "pending"){ setStatus("Compiled. This statement changes data: press Run query to execute it.", false); return; }
+  const d = res.data;
+  setStatus(`Compiled in ${d.compile_ms} ms. ` + (d.columns.length ? `${d.total} row${d.total===1?"":"s"}.` : (d.message || "Done.")), false);
+}
+function setStatus(t, bad){ const s = $("status"); s.textContent = t; s.className = "status" + (bad ? " bad-s" : ""); }
+
+function label(sql){ return sql.trim().replace(/\s+/g," ").split(" ").slice(0,3).join(" ").toUpperCase().replace(/[;(]$/,""); }
+function renderStmts(){
+  const r = state.resp, el = $("stmts");
+  if(!r || !r.statements || r.statements.length < 2){ el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  el.innerHTML = `<span class="lbl">Statements</span>` + r.statements.map(s =>
+    `<button class="schip ${s.failed ? "bad" : s.pending ? "pend" : ""}" data-i="${s.index}" aria-pressed="${s.index === state.sel}" title="${esc(s.sql)}"><i>${s.failed ? "!" : s.pending ? "" : "&#10003;"}</i><span class="t">${s.index+1}. ${esc(label(s.sql))}</span></button>`).join("");
+}
+$("stmts").addEventListener("click", e => {
+  const b = e.target.closest(".schip"); if(!b) return;
+  state.sel = +b.dataset.i; render(false);
+});
+
+function renderPipe(reveal){
+  const c = cur(), shown = shownPhase(), el = $("pipe");
+  el.className = "card pipe" + (reveal ? " reveal" : "");
+  el.innerHTML = PHASES.map((ph, i) => {
+    const p = c ? c.phases[ph.id] : {status:"skipped"};
+    const cls = p.status === "ok" ? "done" : p.status === "error" ? "fail" : p.status === "na" ? "na" : p.status === "pending" ? "pend" : "";
+    const mark = p.status === "ok" ? "&#10003;" : p.status === "error" ? "!" : "";
+    return `<button class="node ${cls}" data-id="${ph.id}" style="--i:${i}" role="tab" aria-selected="${shown===ph.id}" ${usable(p.status)||p.status==="error"?"":"disabled"}>
+      <span class="dot">${mark}</span><span class="nm">${esc(ph.name)}</span><span class="st">${esc(phaseStat(ph.id, p))}</span></button>`;
+  }).join("");
+  if(reveal) setTimeout(() => el.classList.remove("reveal"), 900);
+}
+$("pipe").addEventListener("click", e => {
+  const b = e.target.closest(".node"); if(!b || b.disabled) return;
+  state.preferred = b.dataset.id; render(false);
+});
+
+function snippet(e){
+  if(!e.line) return "";
+  const line = sqlEl.value.split("\n")[e.line-1] || "";
+  return `${line}\n${" ".repeat(Math.max(0,e.col-1))}^`;
+}
+function renderErrors(p){
+  return p.errors.map(e => `<div class="err-box"><strong>${esc(e.phase)} error${e.line ? ` at line ${e.line}, column ${e.col}` : ""}</strong>
+    <div>${esc(e.message)}</div>${e.line ? `<pre>${esc(snippet(e))}</pre>` : ""}</div>`).join("")
+    + `<p class="notice">Edit the script and it recompiles automatically. Statements before the failing one have already run.</p>`;
+}
+
+function renderPanel(){
+  const panel = $("panel"), c = cur();
+  if(!c){ panel.innerHTML = `<div class="empty">Write a query on the left to see the compiler phases here.</div>`; return; }
+  const id = shownPhase(), ph = PHASES.find(x => x.id === id), p = c.phases[id];
+  let body = "", actions = "";
+  if(p.status === "error") body = renderErrors(p);
+  else if(id === "tokens") body = viewTokens(p.data);
+  else if(id === "ast"){
+    const key = state.sel + ":" + JSON.stringify(p.data.tree).length;
+    if(key !== state.astKey){ state.astKey = key; state.collapsed = new Set(); state.astScale = null; }
+    state.astTree = p.data.tree;
+    body = viewAst(p.data);
+    const toggle = `<span class="seg"><button data-act="view-diagram" aria-pressed="${state.astView==="diagram"}">Diagram</button><button data-act="view-outline" aria-pressed="${state.astView==="outline"}">Outline</button></span>`;
+    actions = state.astView === "diagram"
+      ? `${toggle}<button class="btn small" data-act="zoom-out" title="Zoom out">&minus;</button><button class="btn small" data-act="zoom-in" title="Zoom in">+</button><button class="btn small" data-act="zoom-fit">Fit</button><button class="btn small" data-act="full">${state.astFull ? "Exit full screen" : "Full screen"}</button>`
+      : `${toggle}<button class="btn small" data-act="expand">Expand all</button><button class="btn small" data-act="collapse">Collapse all</button>`;
+  }
+  else if(id === "semantic") body = viewSemantic(p.data);
+  else if(id === "optimize") body = viewOptimize(p.data);
+  else if(id === "tac") body = viewTac(p.data);
+  else if(id === "python"){ body = viewPython(p.data, c.kind); actions = `<button class="btn small" data-act="copy">Copy</button><button class="btn small" data-act="download">Download .py</button>`; }
+  else if(id === "result"){ body = viewResult(p, c); if(p.data && p.data.columns && p.data.columns.length) actions = `<button class="btn small" data-act="csv">Download CSV</button>`; }
+  panel.innerHTML = `<div class="panel-top"><div class="grow"><h2>${esc(ph.name)}</h2><p>${esc(ph.blurb)}</p></div><div style="display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end">${actions}</div></div><div class="panel-body">${body}</div>`;
+  const showDiagram = id === "ast" && p.status === "ok" && state.astView === "diagram";
+  panel.classList.toggle("full", showDiagram && state.astFull);
+  if(showDiagram) renderDiagram();
+}
+document.addEventListener("keydown", e => { if(e.key === "Escape" && state.astFull){ state.astFull = false; state.astScale = null; renderPanel(); } });
+
+function viewTokens(d){
+  const rows = d.tokens.map(t => `<tr><td><span class="kind ${t.kind}">${t.kind}</span></td><td>${esc(t.kind==="STRING" ? "'" + t.value + "'" : t.value)}</td><td>${t.line}:${t.col}</td></tr>`).join("");
+  return `<div class="scroll maxh"><table class="grid"><thead><tr><th>Kind</th><th>Value</th><th>Line:col</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function astNode(n, field){
+  const attrs = Object.entries(n.attrs).map(([k,v]) => `<em>${esc(k)}</em> = ${esc(v === null ? "NULL" : typeof v === "string" ? "'" + v + "'" : v)}`).join(", ");
+  const label = `${field ? `<span class="nf">${esc(field)}:</span>` : ""}<span class="nt">${esc(n.type)}</span>${attrs ? `<span class="na">${attrs}</span>` : ""}`;
+  if(!n.children.length) return `<li><div class="leaf">${label}</div></li>`;
+  return `<li><details open><summary>${label}</summary><ul>${n.children.map(c => astNode(c.node, c.field)).join("")}</ul></details></li>`;
+}
+function viewAst(d){
+  if(state.astView === "outline") return `<div class="tree" id="tree"><ul>${astNode(d.tree)}</ul></div>`;
+  return `<div class="diagram" id="diagram"></div>
+    <div class="legend"><span><i style="background:#ece6fa;border-color:#7a58c7"></i>statement</span><span><i style="background:#e0f3f0;border-color:#14917f"></i>clause / table</span>
+    <span><i style="background:#e1ecfb;border-color:#2f78d1"></i>operator</span><span><i style="background:#f9e0ec;border-color:#c0407a"></i>function / subquery</span>
+    <span><i style="background:#e3f1d9;border-color:#4a8a24"></i>column</span><span><i style="background:#fcefd8;border-color:#c98213"></i>value</span></div>
+    <p class="notice">Click a node to collapse or expand its children. Labels on the lines are the grammar slot each child fills.</p>`;
+}
+const NODE_CAT = {};
+"Query SetQuery WithQuery CTE Insert Update Delete CreateTable CreateDatabase DropDatabase UseDatabase ShowTables ShowDatabases ShowCreate Describe Explain DropTable AlterTable TruncateTable CreateView DropView".split(" ").forEach(t => NODE_CAT[t] = "stmt");
+"SelectItem OrderItem TableRef DerivedTable Join Assignment ColumnDef".split(" ").forEach(t => NODE_CAT[t] = "part");
+"Column Star".split(" ").forEach(t => NODE_CAT[t] = "col");
+"Literal".split(" ").forEach(t => NODE_CAT[t] = "lit");
+"BinaryOp UnaryOp Between InList Like IsNull Case Cast".split(" ").forEach(t => NODE_CAT[t] = "op");
+"FuncCall Subquery InSubquery".split(" ").forEach(t => NODE_CAT[t] = "fn");
+const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + "\u2026" : s;
+function attrLine(n){
+  return Object.entries(n.attrs).map(([k,v]) => `${k} = ${v === null ? "NULL" : typeof v === "string" ? "'" + v + "'" : Array.isArray(v) ? "[" + v.join(", ") + "]" : v}`).join(", ");
+}
+function nodeSummary(n){
+  const a = n.attrs, q = v => typeof v === "string" ? "'" + v + "'" : v;
+  switch(n.type){
+    case "Column":   return (a.table ? a.table + "." : "") + a.name;
+    case "Star":     return a.table ? a.table + ".*" : "*";
+    case "Literal":  return a.value === null ? "NULL" : String(q(a.value));
+    case "BinaryOp": case "UnaryOp": return a.op;
+    case "FuncCall": return a.name + (a.distinct ? " DISTINCT" : "") + "()";
+    case "SelectItem": return a.alias ? "AS " + a.alias : "";
+    case "OrderItem":  return a.desc ? "DESC" : "ASC";
+    case "TableRef":   return (a.db ? a.db + "." : "") + a.name + (a.alias ? " " + a.alias : "");
+    case "DerivedTable": return a.alias || "";
+    case "Join":     return a.kind;
+    case "Query": return [a.distinct ? "DISTINCT" : "", a.limit != null ? "LIMIT " + a.limit : "", a.offset != null ? "OFFSET " + a.offset : ""].filter(Boolean).join(" ");
+    case "SetQuery": return a.op + (a.all ? " ALL" : "");
+    case "InList": case "Between": case "Like": case "IsNull": case "InSubquery": return a.negated ? "NOT" : "";
+    case "Cast": return "AS " + a.type_name;
+    case "Subquery": return a.kind;
+    default: return attrLine(n);
+  }
+}
+function layoutAst(root, collapsed){
+  const HG = 12, ROW = 78;
+  function build(n, path, field){
+    const full = attrLine(n), sub = clip(nodeSummary(n), 24);
+    const w = Math.max(n.type.length * 8.2, sub.length * 7.3) + 22, h = sub ? 44 : 28;
+    const hidden = collapsed.has(path) ? n.children.length : 0;
+    const node = {n, path, field, sub, full, w, h, hidden, kids: []};
+    if(!hidden) node.kids = n.children.map((c, i) => build(c.node, path + "." + i, c.field));
+    return node;
+  }
+  function measure(nd){
+    nd.kids.forEach(measure);
+    const kw = nd.kids.reduce((a, k) => a + k.sw, 0) + HG * Math.max(nd.kids.length - 1, 0);
+    nd.sw = Math.max(nd.w, kw);
+  }
+  function place(nd, x0, depth){
+    nd.y = depth * ROW;
+    if(!nd.kids.length){ nd.x = x0 + nd.sw / 2; return; }
+    const kw = nd.kids.reduce((a, k) => a + k.sw, 0) + HG * (nd.kids.length - 1);
+    let cx = x0 + (nd.sw - kw) / 2;
+    nd.kids.forEach(k => { place(k, cx, depth + 1); cx += k.sw + HG; });
+    nd.x = (nd.kids[0].x + nd.kids[nd.kids.length - 1].x) / 2;
+  }
+  const r = build(root, "r", ""); measure(r); place(r, 0, 0);
+  let maxDepthY = 0; (function walk(n){ maxDepthY = Math.max(maxDepthY, n.y + n.h); n.kids.forEach(walk); })(r);
+  return {root: r, width: r.sw, height: maxDepthY};
+}
+function renderDiagram(){
+  const box = $("diagram"); if(!box || !state.astTree) return;
+  const L = layoutAst(state.astTree, state.collapsed), pad = 22;
+  const W = L.width + pad * 2, H = L.height + pad * 2;
+  let edges = "", nodes = "";
+  (function walk(nd){
+    nd.kids.forEach(k => {
+      const x1 = nd.x + pad, y1 = nd.y + nd.h + pad, x2 = k.x + pad, y2 = k.y + pad, my = (y1 + y2) / 2;
+      edges += `<path class="tedge" d="M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}"/>`;
+      if(k.field) edges += `<text class="telab" x="${(x1 + x2) / 2 + (x2 >= x1 ? 4 : -4)}" y="${my + 4}" text-anchor="${x2 >= x1 ? "start" : "end"}">${esc(k.field)}</text>`;
+      walk(k);
+    });
+    const cat = NODE_CAT[nd.n.type] || "part", x = nd.x + pad - nd.w / 2, y = nd.y + pad;
+    nodes += `<g class="tn ${cat}" data-path="${nd.path}"><title>${esc(nd.n.type + (nd.full ? "  " + nd.full : ""))}</title>
+      <rect x="${x}" y="${y}" width="${nd.w}" height="${nd.h}"/>
+      <text class="tl" x="${nd.x + pad}" y="${y + (nd.sub ? 17 : 19)}" text-anchor="middle">${esc(nd.n.type)}</text>
+      ${nd.sub ? `<text class="ts" x="${nd.x + pad}" y="${y + 34}" text-anchor="middle">${esc(nd.sub)}</text>` : ""}
+      ${nd.hidden ? `<rect x="${x + nd.w - 30}" y="${y + nd.h - 9}" width="34" height="18" rx="9" fill="#14213d" stroke="none"/><text class="tb" x="${x + nd.w - 13}" y="${y + nd.h + 4}" text-anchor="middle">+${nd.hidden}</text>` : ""}</g>`;
+  })(L.root);
+  if(state.astScale == null) state.astScale = Math.max(0.45, Math.min(1, (box.clientWidth - 6) / W));
+  const sc = state.astScale;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${Math.round(W * sc)}" height="${Math.round(H * sc)}" role="img" aria-label="Syntax tree diagram">${edges}${nodes}</svg>`;
+  const rootX = (L.root.x + pad) * sc;                       // keep the root in view when the tree is wider than the box
+  box.scrollLeft = Math.max(0, rootX - box.clientWidth / 2);
+}
+function viewSemantic(d){
+  let out = `<h3>Summary</h3><dl class="kv">${d.details.map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
+  if(d.outputs){
+    out += `<h3>Output columns</h3><div class="scroll"><table class="grid"><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody>${d.outputs.map(o => `<tr><td>${esc(o.name)}</td><td><span class="tag">${esc(o.type)}</span></td></tr>`).join("")}</tbody></table></div>`;
+  }
+  if(d.normalized) out += `<h3>Query after name resolution</h3><pre class="codebox">${highlightSql(d.normalized)}</pre>`;
+  return out;
+}
+function viewOptimize(d){
+  let out = "";
+  if(!d.steps.length && !d.cse && !d.clauses.length){
+    return `<div class="empty">Nothing to rewrite. This statement is already in its simplest form.<br>Try adding <code>AND 1 = 1</code> or <code>NOT (age &lt; 30)</code> to a WHERE clause.</div>`;
+  }
+  if(d.steps.length){
+    out += `<h3>Rewrites applied</h3>` + d.steps.map(s => `<div class="rule"><b>${esc(s.rule)}</b><div><code>${esc(s.before)}</code>${s.after ? `<span class="arrow">&rarr;</span><code>${esc(s.after)}</code>` : ""}</div></div>`).join("");
+  }
+  if(d.clauses.length){
+    out += `<h3>Clauses before and after</h3>` + d.clauses.map(c => `<div class="pair"><b>${esc(c.name)}</b><div><code>${esc(c.before)}</code><span class="arrow">&rarr;</span><code>${esc(c.after)}</code></div></div>`).join("");
+  }
+  if(d.cse) out += `<h3>Repeated sub-expressions</h3><p style="margin:0">${d.cse} expression${d.cse===1?" was":"s were"} computed once and reused in the three-address code.</p>`;
+  if(d.query) out += `<h3>Query after optimization</h3><pre class="codebox">${highlightSql(d.query)}</pre>`;
+  return out;
+}
+function viewTac(d){
+  const html = d.listing.split("\n").map(line => {
+    let head = "", rest = line;
+    const m = line.match(/^(\s*)((?:L|S)\d+:)\s+((?:[A-Z]+)(?: [A-Z]+)*)(.*)$/);
+    if(m){ head = `${esc(m[1])}<span class="lab">${m[2]}</span> <span class="stg">${esc(m[3])}</span>`; rest = m[4]; }
+    const ci = rest.indexOf("--");
+    let main = ci >= 0 ? rest.slice(0, ci) : rest, com = ci >= 0 ? rest.slice(ci) : "";
+    main = esc(main).replace(/\bt\d+\b/g, '<span class="tmp">$&</span>').replace(/__agg\d+/g, '<span class="agg">$&</span>').replace(/\bRETURN\b/, '<span class="ret">RETURN</span>');
+    return head + main + (com ? `<span class="com">${esc(com)}</span>` : "");
+  }).join("\n");
+  return `<pre class="codebox tac">${html}</pre><p class="notice">${d.stages} pipeline steps, ${d.instructions} three-address instructions. Names like <code>__agg0</code> are aggregate values computed per group; <code>S1</code> marks a subquery compiled as its own program.</p>`;
+}
+function highlightSql(t){
+  const re = /(--[^\n]*)|('(?:[^']|'')*')|(\d+(?:\.\d+)?)|([A-Za-z_]\w*)|([\s\S])/g; let m, h = "";
+  while((m = re.exec(t))){
+    if(m[2]) h += `<span class="str">${esc(m[0])}</span>`;
+    else if(m[3]) h += `<span class="num">${esc(m[0])}</span>`;
+    else if(m[4] && KEYWORDS.has(m[4].toUpperCase())) h += `<span class="kw">${esc(m[0])}</span>`;
+    else if(m[4] && t[re.lastIndex] === "(") h += `<span class="fn">${esc(m[0])}</span>`;
+    else h += esc(m[0]);
+  }
+  return h;
+}
+function highlightPy(code){
+  const re = /(#[^\n]*)|("""[\s\S]*?"""|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|\b(def|return|for|in|if|else|elif|import|from|and|or|not|is|None|True|False|lambda|with|as|while|try|except|raise|global)\b|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]\w*(?=\())|([\s\S])/g;
+  const lines = []; let cur = "", m;
+  const push = (cls, txt) => {
+    txt.split("\n").forEach((part, i) => { if(i){ lines.push(cur); cur = ""; } if(part) cur += cls ? `<span class="${cls}">${esc(part)}</span>` : esc(part); });
+  };
+  while((m = re.exec(code))){
+    if(m[1]) push("com", m[0]); else if(m[2]) push("str", m[0]); else if(m[3]) push("kw", m[0]);
+    else if(m[4]) push("num", m[0]); else if(m[5]) push("fn", m[0]); else push("", m[0]);
+  }
+  lines.push(cur);
+  return lines.map(l => `<span class="ln">${l || " "}</span>`).join("");
+}
+function viewPython(d, kind){
+  const note = kind === "select"
+    ? `The file is standalone. Save it, then run <code>python query.py data.csv</code> (or <code>table=file.csv</code> for several tables) to execute it on CSV files with the same columns.`
+    : `This function runs against the database catalog: the compiler calls <code>execute(db)</code> with the current databases.`;
+  return `<pre class="codebox lines" id="code">${highlightPy(d.code)}</pre><p class="notice">${note}</p>`;
+}
+function fmt(v, type){
+  if(v === null) return `<span class="null">NULL</span>`;
+  if(typeof v === "number") return esc(Number.isInteger(v) && type !== "float" ? v : (+v.toFixed(4)).toString());
+  return esc(v);
+}
+function viewResult(p, c){
+  if(p.status === "pending") return `<div class="msg info"><div><b>Not run yet.</b><br>${esc(p.data.message)}</div></div>`;
+  const d = p.data;
+  let out = "";
+  if(d.message) out += `<div class="msg"><div><b>${esc(d.message)}</b>${d.affected != null ? `<br><span class="notice">Rows affected: ${d.affected}</span>` : ""}</div></div>`;
+  if(d.columns.length){
+    const num = i => ["int","float"].includes(d.types[i]);
+    const head = d.columns.map((col,i) => `<th class="${num(i)?"r":""}">${esc(col)}</th>`).join("");
+    const rows = d.rows.map(r => `<tr>${r.map((v,i) => `<td class="${num(i)?"r":""}">${fmt(v, d.types[i])}</td>`).join("")}</tr>`).join("");
+    out += d.rows.length ? `<div class="scroll maxh"><table class="grid"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty">The statement ran and returned no rows.</div>`;
+    const cut = d.total > d.rows.length ? ` Showing the first ${d.rows.length}.` : "";
+    out += `<p class="notice">${d.total} row${d.total===1?"":"s"}.${cut} Compiled in ${d.compile_ms} ms, ran in ${d.run_ms} ms.</p>`;
+  } else if(!d.message){
+    out += `<div class="empty">Done.</div>`;
+  } else {
+    out += `<p class="notice">Compiled in ${d.compile_ms} ms, ran in ${d.run_ms} ms.</p>`;
+  }
+  return out;
+}
+
+/* ---------- panel actions ---------- */
+$("panel").addEventListener("click", e => {
+  const g = e.target.closest(".tn"); if(!g) return;
+  const path = g.dataset.path;
+  if(state.collapsed.has(path)) state.collapsed.delete(path); else state.collapsed.add(path);
+  renderDiagram();
+});
+function download(name, text, type){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+$("panel").addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  const c = cur(), act = b.dataset.act;
+  if(act === "expand" || act === "collapse") document.querySelectorAll("#tree details").forEach(d => d.open = act === "expand");
+  if(act === "full"){ state.astFull = !state.astFull; state.astScale = null; renderPanel(); return; }
+  if(act === "view-diagram" || act === "view-outline"){ state.astView = act === "view-diagram" ? "diagram" : "outline"; renderPanel(); return; }
+  if(act === "zoom-in" || act === "zoom-out" || act === "zoom-fit"){
+    if(act === "zoom-fit") state.astScale = null; else state.astScale = Math.min(2.5, Math.max(0.3, (state.astScale || 1) * (act === "zoom-in" ? 1.2 : 1 / 1.2)));
+    renderDiagram(); return;
+  }
+  if(act === "copy"){ await navigator.clipboard.writeText(c.phases.python.data.code); b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1200); }
+  if(act === "download") download("query.py", c.phases.python.data.code, "text/x-python");
+  if(act === "csv"){
+    const d = c.phases.result.data, q = v => v === null ? "" : /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+    download("result.csv", [d.columns.map(q).join(","), ...d.rows.map(row => row.map(q).join(","))].join("\n"), "text/csv");
+  }
+});
+
+/* ---------- databases / tables card ---------- */
+function activeTable(){ return state.db.tables.find(t => t.name === state.active); }
+function renderExamples(){
+  $("examples").innerHTML = `<option value="">Examples...</option>` + state.db.examples.map((g, gi) =>
+    `<optgroup label="${esc(g.group)}">${g.items.map((it, ii) => `<option value="${gi}.${ii}">${esc(it.label)}</option>`).join("")}</optgroup>`).join("");
+}
+function renderTables(){
+  const db = state.db;
+  $("dbSel").innerHTML = db.databases.map(d => `<option value="${esc(d.name)}" ${d.name===db.current?"selected":""}>${esc(d.name)} (${d.tables.length} table${d.tables.length===1?"":"s"})</option>`).join("")
+    || `<option value="">(no database)</option>`;
+  $("tableTabs").innerHTML = db.tables.map(t => `<button class="chip" aria-pressed="${t.name===state.active}" data-t="${esc(t.name)}">${esc(t.name)}${t.kind==="view"?'<span class="vtag">view</span>':""}</button>`).join("")
+    || `<span class="hint" style="padding:0">${db.current ? "This database has no tables yet. Create one or add a CSV." : "No database selected. Run USE <name>."}</span>`;
+  const t = activeTable();
+  if(!t){ $("colList").innerHTML = ""; $("preview").innerHTML = ""; return; }
+  $("colList").innerHTML = t.columns.map(c => `<button class="colchip" data-c="${esc(c.name)}" title="Insert into query">${esc(c.name)}<i>${esc(c.sql_type)}${c.pk ? ' <span class="pk">PK</span>' : ""}${c.nullable && !c.pk ? "" : ""}</i></button>`).join("");
+  const head = t.columns.map(c => `<th>${esc(c.name)}</th>`).join("");
+  const rows = t.preview.map(r => `<tr>${r.map(v => `<td>${v === null ? '<span class="null">NULL</span>' : esc(v)}</td>`).join("")}</tr>`).join("");
+  $("preview").innerHTML = t.preview.length ? `<table class="grid"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>` : `<div class="empty" style="padding:14px">${t.columns.length ? "The table is empty." : ""}</div>`;
+}
+$("tableTabs").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if(b){ state.active = b.dataset.t; renderTables(); highlight(); } });
+$("colList").addEventListener("click", e => {
+  const b = e.target.closest("[data-c]"); if(!b) return;
+  const n = b.dataset.c; insertAtCursor(/^[A-Za-z_]\w*$/.test(n) && !KEYWORDS.has(n.toUpperCase()) ? n : `"${n}"`);
+});
+$("dbSel").addEventListener("change", async e => {
+  try{ state.db = await api("/api/use", {name:e.target.value}); state.active = state.db.tables.length ? state.db.tables[0].name : null; renderTables(); highlight(); run(false); }
+  catch(err){ setStatus(err.message, true); }
+});
+$("resetData").addEventListener("click", async () => {
+  if(!confirm("Reload the sample data and drop every database, table and row you created?")) return;
+  state.db = await api("/api/reset", {}); state.active = state.db.tables[0] ? state.db.tables[0].name : null; renderTables(); highlight(); run(true);
+});
+$("examples").addEventListener("change", e => {
+  if(e.target.value === "") return;
+  const [g, i] = e.target.value.split(".").map(Number);
+  sqlEl.value = state.db.examples[g].items[i].sql; e.target.value = ""; highlight(); run(true);
+});
+$("run").addEventListener("click", () => run(true));
+
+/* ---------- CSV upload ---------- */
+async function uploadFile(file){
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const res = await api("/api/upload", {name:file.name, text});
+    state.db = res; state.active = res.table; renderTables();
+    sqlEl.value = `SELECT *\nFROM ${res.table}\nLIMIT 10`; highlight(); run(true);
+  }catch(err){ setStatus("Could not add the CSV: " + err.message, true); }
+}
+$("addCsv").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", e => { uploadFile(e.target.files[0]); e.target.value = ""; });
+const card = $("tablesCard");
+["dragenter","dragover"].forEach(ev => card.addEventListener(ev, e => { e.preventDefault(); card.classList.add("drop"); }));
+["dragleave","drop"].forEach(ev => card.addEventListener(ev, e => { e.preventDefault(); card.classList.remove("drop"); }));
+card.addEventListener("drop", e => uploadFile(e.dataTransfer.files[0]));
+
+/* ---------- start ---------- */
+(async function init(){
+  state.db = await api("/api/state");
+  state.active = state.db.tables.length ? state.db.tables[0].name : null;
+  renderExamples(); renderTables();
+  const first = state.db.examples[0] && state.db.examples[0].items[0];
+  if(first) sqlEl.value = first.sql;
+  highlight(); renderPanel(); renderPipe(false);
+  await run(false); render(true);
+})();
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@ from sql2py import (Catalog, CompileError, compile_sql, run_script, table_from_c
 from sql2py.lexer import tokenize  # noqa: E402
 from sql2py.parser import parse  # noqa: E402
 
-DATA = os.path.join(os.path.dirname(__file__), "..", "data")
+DATA = os.path.join(os.path.dirname(__file__), "fixtures")
 EMP = table_from_csv(os.path.join(DATA, "employees.csv"))
 
 

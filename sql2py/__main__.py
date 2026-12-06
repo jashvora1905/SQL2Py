@@ -1,12 +1,11 @@
 """Command line interface.
 
-  python -m sql2py "SELECT dept, COUNT(*) FROM employees GROUP BY dept"        # uses ./data/*.csv
+  python -m sql2py "SELECT 1 + 1 AS result"                                  # starts with an empty database
   python -m sql2py --csv my.csv "SELECT * FROM my WHERE x > 1" --show tac python
   python -m sql2py --db-dir mydbs "CREATE DATABASE shop; USE shop; ..."        # databases kept on disk
   python -m sql2py                                                              # interactive prompt
 """
 import argparse
-import glob
 import os
 import sys
 
@@ -52,7 +51,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="sql2py", description="SQL-to-Python compiler (prototype)")
     ap.add_argument("sql", nargs="?", help="one or more ';'-separated SQL statements (omit for interactive mode)")
     ap.add_argument("--csv", action="append", metavar="FILE",
-                    help="CSV file to load as a table of database 'main' (repeatable); default: ./data/*.csv")
+                    help="optionally load a CSV file as a table in database 'main' (repeatable); none are loaded by default")
     ap.add_argument("--db-dir", metavar="DIR", help="load / save databases in this folder")
     ap.add_argument("--show", nargs="+", choices=PHASES + ["all"], metavar="PHASE",
                     help=f"print compiler phases: {', '.join(PHASES)} or all")
@@ -65,7 +64,7 @@ def main(argv=None):
         catalog.create_database("main")
     if catalog.current is None:
         catalog.use("main")
-    files = args.csv or sorted(glob.glob(os.path.join(HERE, "..", "data", "*.csv"))) + sorted(glob.glob("data/*.csv"))
+    files = args.csv or []
     for path in dict.fromkeys(os.path.abspath(p) for p in files):
         t = table_from_csv(path)
         if catalog.get_table(t.name, "main") is None:

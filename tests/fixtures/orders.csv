@@ -1,0 +1,7 @@
+order_id,customer,product,qty,price,status
+101,Asha,Laptop,1,55000,delivered
+102,Ravi,Phone,2,20000,delivered
+103,Asha,Mouse,3,500,shipped
+104,Neha,Phone,1,21000,cancelled
+105,Ravi,Laptop,1,52000,delivered
+106,Neha,Keyboard,2,1500,shipped

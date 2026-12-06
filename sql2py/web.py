@@ -1,22 +1,26 @@
 """Local web workbench for the compiler.
 
-    python -m sql2py.web                         # loads every CSV in ./data into database 'main'
+    python -m sql2py.web                         # sign in / create an account, then work
     python -m sql2py.web --csv my.csv --port 8080
-    python -m sql2py.web --db-dir my_databases   # keep databases on disk between runs
+    python -m sql2py.web --data-dir my_workbench_data   # where accounts + saved databases live
+
+Each account gets its own set of databases, saved to disk and restored the next time that
+user logs in - signing in on another device/browser sees the same data.
 
 Standard library only. The server listens on 127.0.0.1.
 """
 import argparse
-import glob
 import json
 import os
 import re
 import threading
 import time
 import webbrowser
+from http import cookies as http_cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .ast_nodes import to_tree
+from .auth import AuthError, SESSION_COOKIE, SESSION_MAX_AGE, Users
 from .catalog import Catalog
 from .compiler import Result, compile_sql
 from .errors import CompileError, SemanticErrors
@@ -27,12 +31,18 @@ from .table import table_from_csv, table_from_text
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 INDEX = os.path.join(HERE, "static", "index.html")
+LOGIN_PAGE = os.path.join(HERE, "static", "login.html")
+LANDING_PAGE = os.path.join(HERE, "static", "landing.html")
 ORDER = ["tokens", "ast", "semantic", "optimize", "tac", "python", "result"]
 MAX_BODY = 8 * 1024 * 1024
 MAX_RESULT_ROWS = 500
 PREVIEW_ROWS = 100
+DEFAULT_DATA_DIR = os.path.join(os.path.expanduser("~"), ".sql2py_workbench")
 
-STATE = {"catalog": None, "db_dir": None, "boot": None}
+# CONFIG holds everything shared across requests/threads; CATALOGS caches one
+# Catalog per signed-in user so repeated requests don't reload from disk.
+CONFIG = {"files": None, "data_dir": None, "users": None}
+CATALOGS = {}
 LOCK = threading.RLock()
 
 EXAMPLES = [
@@ -97,16 +107,45 @@ def jsonable(v):
 
 
 # ------------------------------------------------------------------- state
+def user_dir(username):
+    """Folder each user's databases are saved in and reloaded from."""
+    return os.path.join(CONFIG["data_dir"], "users", Users.safe_dirname(username))
+
+
 def boot_catalog(files, db_dir):
+    """Load a user's saved databases, or start with an empty `main` database.
+
+    CSV files are only imported when explicitly supplied with --csv.
+    """
     cat = Catalog.load(db_dir) if db_dir and os.path.isdir(db_dir) else Catalog()
     if cat.find_db("main") is None:
         cat.create_database("main")
     if cat.current is None:
         cat.use("main")
-    for f in files:
+    for f in files or []:
         t = table_from_csv(f, safe_name(f))
         if cat.get_table(t.name, "main") is None:
             cat.add_table(t, "main")
+    return cat
+
+
+def get_catalog(username):
+    """The signed-in user's Catalog: cached in memory, loaded from (or seeded onto) disk."""
+    cat = CATALOGS.get(username)
+    if cat is None:
+        cat = boot_catalog(CONFIG["files"], user_dir(username))
+        CATALOGS[username] = cat
+        persist(username)
+    return cat
+
+
+def reset_catalog(username):
+    """Clear the signed-in user's workspace and recreate an empty main database."""
+    cat = Catalog()
+    cat.create_database("main")
+    cat.use("main")
+    CATALOGS[username] = cat
+    persist(username)
     return cat
 
 
@@ -131,20 +170,18 @@ def view_info(cat, name):
         return {"name": name, "kind": "view", "row_count": 0, "columns": [], "preview": []}
 
 
-def state_json():
-    cat = STATE["catalog"]
+def state_json(username, cat):
     dbs = [{"name": n, "tables": list(d["tables"]), "views": list(d["views"])} for n, d in cat.dbs.items()]
     tables = []
     if cat.current:
         d = cat.dbs[cat.current]
         tables = [table_info(t) for t in d["tables"].values()] + [view_info(cat, v) for v in d["views"]]
-    return {"current": cat.current, "databases": dbs, "tables": tables,
+    return {"user": username, "current": cat.current, "databases": dbs, "tables": tables,
             "examples": [{"group": g["group"], "items": [{"label": a, "sql": b} for a, b in g["items"]]} for g in EXAMPLES]}
 
 
-def persist():
-    if STATE["db_dir"]:
-        STATE["catalog"].save(STATE["db_dir"])
+def persist(username):
+    CATALOGS[username].save(user_dir(username))
 
 
 # --------------------------------------------------------------- pipeline
@@ -303,33 +340,94 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("Request is too large (limit 8 MB).")
         return json.loads(self.rfile.read(n) or b"{}")
 
+    # ------------------------------------------------------------- session
+    def session_token(self):
+        raw = self.headers.get("Cookie")
+        if not raw:
+            return None
+        jar = http_cookies.SimpleCookie()
+        jar.load(raw)
+        morsel = jar.get(SESSION_COOKIE)
+        return morsel.value if morsel else None
+
+    def current_user(self):
+        token = self.session_token()
+        return CONFIG["users"].user_for_session(token) if token else None
+
+    def set_session_cookie(self, token):
+        self.send_header("Set-Cookie", f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={SESSION_MAX_AGE}")
+
+    def clear_session_cookie(self):
+        self.send_header("Set-Cookie", f"{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0")
+
+    def send_html_file(self, path, status=200):
+        with open(path, "rb") as f:
+            body = f.read()
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def redirect(self, location):
+        self.send_response(302)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    # ---------------------------------------------------------------- GET
     def do_GET(self):
         path = self.path.split("?")[0]
-        if path in ("/", "/index.html"):
-            with open(INDEX, "rb") as f:
-                body = f.read()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
+        user = self.current_user()
+        if path == "/":
+            self.send_html_file(LANDING_PAGE)
+        elif path == "/login":
+            if user:
+                self.redirect("/app")
+            else:
+                self.send_html_file(LOGIN_PAGE)
+        elif path in ("/app", "/index.html"):
+            if not user:
+                self.redirect("/login")
+            else:
+                self.send_html_file(INDEX)
+        elif path == "/api/me":
+            self.send_json({"user": user})
         elif path == "/api/state":
+            if not user:
+                self.send_json({"error": "Sign in first."}, 401)
+                return
             with LOCK:
-                self.send_json(state_json())
+                self.send_json(state_json(user, get_catalog(user)))
         else:
             self.send_json({"error": "Not found"}, 404)
 
+    # --------------------------------------------------------------- POST
     def do_POST(self):
         path = self.path.split("?")[0]
         try:
             data = self.read_json()
+            if path == "/api/signup":
+                self.handle_signup(data)
+                return
+            if path == "/api/login":
+                self.handle_login(data)
+                return
+            if path == "/api/logout":
+                self.handle_logout()
+                return
+
+            user = self.current_user()
+            if not user:
+                self.send_json({"error": "Sign in first."}, 401)
+                return
             with LOCK:
-                cat = STATE["catalog"]
+                cat = get_catalog(user)
                 if path == "/api/compile":
                     res = run_pipeline(str(data.get("sql", "")), cat, bool(data.get("dry")))
                     if res["changed"]:
-                        persist()
+                        persist(user)
                     self.send_json(res)
                 elif path == "/api/upload":
                     if cat.current is None:
@@ -340,21 +438,65 @@ class Handler(BaseHTTPRequestHandler):
                     d = cat.dbs[cat.current]["tables"]
                     d.pop(next((k for k in d if k.lower() == t.name.lower()), None), None)
                     cat.add_table(t)
-                    persist()
-                    self.send_json({"table": t.name, **state_json()})
+                    persist(user)
+                    self.send_json({"table": t.name, **state_json(user, cat)})
                 elif path == "/api/use":
                     cat.use(str(data.get("name", "")))
-                    self.send_json(state_json())
+                    self.send_json(state_json(user, cat))
                 elif path == "/api/reset":
-                    STATE["catalog"] = STATE["boot"]()
-                    persist()
-                    self.send_json(state_json())
+                    cat = reset_catalog(user)
+                    self.send_json(state_json(user, cat))
                 else:
                     self.send_json({"error": "Not found"}, 404)
         except ValueError as e:
             self.send_json({"error": str(e)}, 400)
         except Exception as e:
             self.send_json({"error": f"{type(e).__name__}: {e}"}, 500)
+
+    # ----------------------------------------------------------- accounts
+    def handle_signup(self, data):
+        try:
+            with LOCK:
+                name = CONFIG["users"].register(str(data.get("username", "")), str(data.get("password", "")))
+                token = CONFIG["users"].create_session(name)
+                cat = get_catalog(name)
+                body = json.dumps({"user": name, **state_json(name, cat)}).encode()
+            self.send_response(200)
+            self.set_session_cookie(token)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except AuthError as e:
+            self.send_json({"error": str(e)}, 400)
+
+    def handle_login(self, data):
+        try:
+            with LOCK:
+                name = CONFIG["users"].verify(str(data.get("username", "")), str(data.get("password", "")))
+                token = CONFIG["users"].create_session(name)
+                cat = get_catalog(name)
+                body = json.dumps({"user": name, **state_json(name, cat)}).encode()
+            self.send_response(200)
+            self.set_session_cookie(token)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except AuthError as e:
+            self.send_json({"error": str(e)}, 401)
+
+    def handle_logout(self):
+        token = self.session_token()
+        if token:
+            CONFIG["users"].end_session(token)
+        body = json.dumps({"ok": True}).encode()
+        self.send_response(200)
+        self.clear_session_cookie()
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 def make_server(port):
@@ -369,23 +511,23 @@ def make_server(port):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sql2py.web", description="SQL-to-Python compiler workbench")
-    ap.add_argument("--csv", action="append", metavar="FILE", help="CSV file to load into database 'main' (repeatable); default: data/*.csv")
-    ap.add_argument("--db-dir", metavar="DIR", help="keep databases in this folder (one sub-folder per database) between runs")
+    ap.add_argument("--csv", action="append", metavar="FILE", help="optionally preload a CSV file for new accounts (repeatable); no files are loaded by default")
+    ap.add_argument("--data-dir", metavar="DIR", default=DEFAULT_DATA_DIR,
+                    help=f"where accounts and each user's saved databases live (default: {DEFAULT_DATA_DIR})")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args(argv)
 
-    files = args.csv or sorted(glob.glob(os.path.join(HERE, "..", "data", "*.csv")))
-    STATE["db_dir"] = args.db_dir
-    STATE["boot"] = lambda: boot_catalog(files, args.db_dir if False else None)
-    STATE["catalog"] = boot_catalog(files, args.db_dir)
-    persist()
+    files = args.csv or []
+    os.makedirs(args.data_dir, exist_ok=True)
+    CONFIG["files"] = files
+    CONFIG["data_dir"] = args.data_dir
+    CONFIG["users"] = Users(args.data_dir)
 
     server = make_server(args.port)
     url = f"http://127.0.0.1:{server.server_address[1]}"
     print(f"SQL-to-Python workbench running at {url}   (Ctrl+C to stop)")
-    if args.db_dir:
-        print(f"Databases are stored in: {os.path.abspath(args.db_dir)}")
+    print(f"Accounts and saved databases are stored in: {os.path.abspath(args.data_dir)}")
     if not args.no_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:

@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SQL to Python - compiler workbench</title>
+<meta name="theme-color" content="#080d1b">
+<title>SQL2Py — Compiler Workbench</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --ground:#e8edf2; --surface:#fbfcfd; --sunk:#f1f4f8; --ink:#14213d; --muted:#5a6a82; --line:#d2dae4;
@@ -187,12 +188,65 @@ table.grid .r{text-align:right}
 .pk{color:var(--c-optimize);font-weight:700;font-size:11px}
 .editor-foot select{max-width:none}
 @media (max-width:980px){.app{grid-template-columns:1fr}.left{position:static}}
+
+/* SQL2Py unified dark workbench theme */
+:root{--ground:#080d1b;--surface:#101a2d;--sunk:#0b1425;--ink:#f1f5ff;--muted:#9baac5;--line:rgba(157,180,220,.19);--err:#ff8995;--err-bg:#351b2a;--c-tokens:#69e5df;--c-ast:#b39cff;--c-semantic:#69dfc4;--c-optimize:#f2c477;--c-tac:#f29ac4;--c-python:#a7e78f;--c-result:#9bb8ff;--sans:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--mono:'DM Mono','JetBrains Mono',ui-monospace,monospace;--kw:#b6a6ff;--str:#9de6b7;--num:#ffc27d;--fn:#e3a4ff;--com:#7f91ae}
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+body{background:radial-gradient(ellipse at 75% -10%,#34306b55,transparent 35%),radial-gradient(ellipse at 0% 35%,#176c7040,transparent 32%),var(--ground);color:var(--ink)}
+header{max-width:1560px;padding-top:19px;padding-bottom:12px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:5px}
+.app-brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--ink);font-size:20px;font-weight:800;letter-spacing:-.05em}.app-brand small{display:block;color:var(--muted);font:9px var(--mono);letter-spacing:.14em;margin-top:1px}.app-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#69e5df,#a996ff);display:grid;place-items:center;color:#07111d;font:700 16px var(--mono);box-shadow:0 7px 26px #69e5df25}
+header p{color:var(--muted);font-size:13px}header .hint{color:var(--muted)}
+.card{background:linear-gradient(145deg,#111d32,#0d1729);border:1px solid var(--line);border-radius:13px;box-shadow:0 12px 38px #0002, inset 0 1px #ffffff06;transition:border-color .2s,box-shadow .2s} .card:hover{border-color:#9eb6df35}
+.card-head h2,.panel-top h2{color:#f1f5ff}.hint,.notice{color:var(--muted)}
+.editor{background:#080f1e;border-color:#8da3c12e;border-radius:9px}.editor:focus-within{border-color:#69e5df;box-shadow:0 0 0 3px #69e5df19}.editor pre{color:#dce7fa}.editor textarea{caret-color:#69e5df}.editor textarea::selection{background:#69e5df35}
+.editor-foot select,.dbrow select{background:#0a1426;color:var(--ink);border:1px solid var(--line);border-radius:8px}.btn{background:#14223a;color:#dce7fa;border-color:var(--line);border-radius:8px;transition:transform .18s,background .18s,border-color .18s}.btn:hover{background:#1a2c49;border-color:#69e5df66;transform:translateY(-1px)}.btn.primary{background:linear-gradient(105deg,#69e5df,#a5b4ff);border:0;color:#07111d;box-shadow:0 8px 24px #69e5df20}.btn.primary:hover{background:linear-gradient(105deg,#83f4ed,#bdc7ff)}
+kbd,.kind,.tag,.colchip{background:#17243a;color:#b9c8e2;border-color:var(--line)}.chip,.schip,.seg button{background:#111d32;color:#c4d0e5;border-color:var(--line)}.chip[aria-pressed="true"],.schip[aria-pressed="true"],.seg button[aria-pressed="true"]{background:linear-gradient(105deg,#244b59,#34345f);border-color:#69e5df66;color:#fff}
+.preview,.scroll,.codebox,.tree,.diagram{background:#080f1e;border-color:var(--line);color:#dce7fa}.codebox,.tree{color:#dce7fa}.codebox.lines .ln::before{color:#647794}.tree ul{border-color:#31415c}.tree .na{color:#dce7fa}.tree .nf{color:#8294b2}.tree .nt{color:#b9a7ff}.tree .na em{color:#91a3c1}
+table.grid th{background:#17243a;color:#dbe5f6;border-color:var(--line)}table.grid td{color:#c6d4eb;border-color:#24334c}table.grid tr:last-child td{border-bottom:0}.null{color:#8496b3}
+.node:hover:not(:disabled){background:#ffffff09}.node[aria-selected="true"]{background:#69e5df0b}.node .st{color:#91a2bf}.node:disabled .nm{color:#657895}.node.na .nm,.node.na .st{color:#71839f}.node .dot{background:#0d1729;border-color:#41516c}.node.done .dot{color:#08111d}
+.panel-top{border-color:var(--line)}.panel-top p{color:var(--muted)}.rule{border-color:var(--line)}.rule code,.pair code{background:#1a2941;color:#dce7fa}.kind.KEYWORD{background:#28264d;color:#c1b5ff}.kind.IDENT{background:#153b3b;color:#8de2d1}.kind.INT,.kind.FLOAT{background:#45331f;color:#ffd08c}.kind.STRING{background:#183b2b;color:#9de6b7}.kind.OP{background:#382442;color:#e2a5ff}.kind.EOF{background:#263247;color:#a7b6ce}
+.diagram{background-image:radial-gradient(#34425b 1px,transparent 1px)}.tn .tl{fill:#eaf0ff}.tn .ts{fill:#c0cce1}.telab{fill:#a9b8d1;stroke:#080f1e}.tn.stmt rect{fill:#30284d;stroke:#a996ff}.tn.part rect{fill:#153b3b;stroke:#69dfc4}.tn.col rect{fill:#263e2a;stroke:#a7e78f}.tn.lit rect{fill:#49351e;stroke:#f2c477}.tn.op rect{fill:#1c3555;stroke:#69a9ff}.tn.fn rect{fill:#48283c;stroke:#f29ac4}.tedge{stroke:#71839f}
+.msg{border-color:#497d64;background:#142d2a;color:#c7f4d5}.msg b{color:#a7f3c2}.msg.info{border-color:#3a5d87;background:#14243b}.msg.info b{color:#8fc6ff}.err-box{border-color:#82424d;background:#351b2a;color:#ffdce0}.err-box strong{color:#ff9ba5}
+.vtag{background:#28264d;color:#c1b5ff;border-color:#51477c}.pk{color:#f2c477}
+#logout{margin-left:4px}
+@media(max-width:980px){header{padding-left:18px;padding-right:18px}.app{padding:16px 18px 28px}}
+@media(max-width:600px){header{gap:10px}.app-brand{font-size:18px}header p{order:3;flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Unified theme control, typography and density */
+.theme-toggle{font-size:14px!important;padding:8px 12px!important;white-space:nowrap}
+body{font-size:16px;line-height:1.55}header{padding-top:14px;padding-bottom:10px;margin-bottom:0}header h1{font-size:29px}header p{font-size:15px}.app{padding:12px 22px 20px;gap:14px}.left,.right{gap:14px}.card-head h2{font-size:17px}.panel-top h2{font-size:20px}.panel-body h3{font-size:16px}.hint,.notice{font-size:14px}.btn{font-size:15px;padding:8px 13px}.btn.small{font-size:14px;padding:6px 11px}.editor pre,.editor textarea{font-size:15px}.table.grid{font-size:15px}
+html[data-theme="light"] body{background:radial-gradient(ellipse at 75% -10%,#c9c5f755,transparent 35%),radial-gradient(ellipse at 0% 35%,#b7e8e540,transparent 32%),#f3f6fb;color:#17243a}
+html[data-theme="light"] .card{background:linear-gradient(145deg,#fff,#f8faff);border-color:#d4deeb;box-shadow:0 8px 26px #233d5d0c}
+html[data-theme="light"] .card-head h2,html[data-theme="light"] .panel-top h2{color:#17243a}
+html[data-theme="light"] .editor{background:#fbfcff;border-color:#ccd7e5}html[data-theme="light"] .editor pre{color:#26364f}html[data-theme="light"] .editor textarea{color:#26364f;caret-color:#087f88}
+html[data-theme="light"] .editor-foot select,html[data-theme="light"] .dbrow select{background:#fff;color:#17243a;border-color:#cbd6e5}
+html[data-theme="light"] .btn{background:#fff;color:#26364f;border-color:#cbd6e5}html[data-theme="light"] .btn:hover{background:#f1f7fb;border-color:#078b91}
+html[data-theme="light"] .btn.primary{background:linear-gradient(105deg,#69e5df,#a5b4ff);color:#07111d;border:0}
+html[data-theme="light"] kbd,html[data-theme="light"] .kind,html[data-theme="light"] .tag,html[data-theme="light"] .colchip{background:#eef3f9;color:#43536b;border-color:#d5deea}
+html[data-theme="light"] .chip,html[data-theme="light"] .schip,html[data-theme="light"] .seg button{background:#f6f8fc;color:#43536b;border-color:#d5deea}
+html[data-theme="light"] .chip[aria-pressed="true"],html[data-theme="light"] .schip[aria-pressed="true"],html[data-theme="light"] .seg button[aria-pressed="true"]{background:linear-gradient(105deg,#d9f4f1,#e7e4ff);border-color:#8abfbd;color:#17243a}
+html[data-theme="light"] .preview,html[data-theme="light"] .scroll,html[data-theme="light"] .codebox,html[data-theme="light"] .tree,html[data-theme="light"] .diagram{background-color:#fff;color:#26364f;border-color:#d5deea}
+html[data-theme="light"] .codebox,html[data-theme="light"] .tree{color:#26364f}html[data-theme="light"] .tree ul{border-color:#d5deea}html[data-theme="light"] .tree .na{color:#26364f}
+html[data-theme="light"] table.grid th{background:#eef3f9;color:#26364f;border-color:#d5deea}html[data-theme="light"] table.grid td{color:#34445d;border-color:#e3e9f1}
+html[data-theme="light"] .node:hover:not(:disabled){background:#e9f5f5}html[data-theme="light"] .node[aria-selected="true"]{background:#e4f6f4}html[data-theme="light"] .node .dot{background:#fff;border-color:#9aaac0}
+html[data-theme="light"] .panel-top{border-color:#d5deea}html[data-theme="light"] .rule{border-color:#d5deea}html[data-theme="light"] .rule code,html[data-theme="light"] .pair code{background:#eef3f9;color:#26364f}
+html[data-theme="light"] .diagram{background-image:radial-gradient(#dce4ee 1px,transparent 1px)}html[data-theme="light"] .tn .tl{fill:#26364f}html[data-theme="light"] .tn .ts{fill:#53647e}html[data-theme="light"] .telab{fill:#53647e;stroke:#fff}html[data-theme="light"] .tedge{stroke:#9aaac0}
+html[data-theme="light"] .msg{border-color:#b8d8c3;background:#eff9f1;color:#245a36}html[data-theme="light"] .msg.info{border-color:#c6d8ef;background:#eff5fd;color:#294e7b}
+html[data-theme="light"] .err-box{border-color:#edc4ca;background:#fff1f2;color:#8b2633}
+@media(max-width:600px){header{padding-top:12px}.app{padding:10px 12px 16px}.theme-toggle{order:4}}
+
 </style>
 </head>
 <body>
 <header>
-  <h1>SQL to Python <span>compiler workbench</span></h1>
+  <a class="app-brand" href="/" aria-label="SQL2Py home"><span class="app-mark">S₂</span><span>SQL2Py <small>COMPILER WORKBENCH</small></span></a>
   <p>Write a query and watch it pass through each phase of the compiler.</p>
+  <span class="spacer" style="flex:1"></span>
+  <span class="hint" id="whoami" style="padding:0"></span>
+  <button class="btn small" type="button" data-theme-toggle>☀ Light mode</button>
+  <button class="btn small" id="logout">Log out</button>
 </header>
 
 <main class="app">
@@ -206,7 +260,7 @@ table.grid .r{text-align:right}
         </div>
       </div>
       <div class="editor-foot">
-        <select id="examples" aria-label="Example queries"></select>
+        <select id="examples" aria-label="Optional query examples"><option value="">Query examples (optional)...</option></select>
         <span class="status" id="status"></span>
         <button class="btn primary" id="run" title="Ctrl+Enter">Run query</button>
       </div>
@@ -214,7 +268,7 @@ table.grid .r{text-align:right}
 
     <div class="card" id="tablesCard">
       <div class="card-head"><h2>Databases</h2><span class="spacer"></span>
-        <button class="btn small" id="resetData" title="Reload the sample data and drop everything you created">Reset</button>
+        <button class="btn small" id="resetData" title="Delete all databases, tables and rows in this account">Clear workspace</button>
         <button class="btn small" id="addCsv">Add CSV</button>
         <input type="file" id="file" accept=".csv,text/csv" hidden>
       </div>
@@ -256,10 +310,14 @@ const sqlEl = $("sql"), hlEl = $("hl");
 
 async function api(path, body){
   const r = await fetch(path, body !== undefined ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  if(r.status === 401){ location.href = "/login"; throw new Error("Sign in first."); }
   const j = await r.json();
   if(!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
+$("logout").addEventListener("click", async () => {
+  try{ await fetch("/api/logout", {method:"POST"}); }finally{ location.href = "/login"; }
+});
 
 /* ---------- which statement / phases are on screen ---------- */
 function cur(){
@@ -681,7 +739,7 @@ $("panel").addEventListener("click", async e => {
 /* ---------- databases / tables card ---------- */
 function activeTable(){ return state.db.tables.find(t => t.name === state.active); }
 function renderExamples(){
-  $("examples").innerHTML = `<option value="">Examples...</option>` + state.db.examples.map((g, gi) =>
+  $("examples").innerHTML = `<option value="">Query examples (optional)...</option>` + state.db.examples.map((g, gi) =>
     `<optgroup label="${esc(g.group)}">${g.items.map((it, ii) => `<option value="${gi}.${ii}">${esc(it.label)}</option>`).join("")}</optgroup>`).join("");
 }
 function renderTables(){
@@ -707,8 +765,14 @@ $("dbSel").addEventListener("change", async e => {
   catch(err){ setStatus(err.message, true); }
 });
 $("resetData").addEventListener("click", async () => {
-  if(!confirm("Reload the sample data and drop every database, table and row you created?")) return;
-  state.db = await api("/api/reset", {}); state.active = state.db.tables[0] ? state.db.tables[0].name : null; renderTables(); highlight(); run(true);
+  if(!confirm("Delete all databases, tables, views and rows in this account? This cannot be undone.")) return;
+  try{
+    state.db = await api("/api/reset", {});
+    state.active = null;
+    renderTables(); highlight();
+    sqlEl.value = "";
+    run(false);
+  }catch(err){ setStatus(err.message, true); }
 });
 $("examples").addEventListener("change", e => {
   if(e.target.value === "") return;
@@ -737,12 +801,40 @@ card.addEventListener("drop", e => uploadFile(e.dataTransfer.files[0]));
 /* ---------- start ---------- */
 (async function init(){
   state.db = await api("/api/state");
+  $("whoami").textContent = state.db.user ? `Signed in as ${state.db.user}` : "";
   state.active = state.db.tables.length ? state.db.tables[0].name : null;
   renderExamples(); renderTables();
-  const first = state.db.examples[0] && state.db.examples[0].items[0];
-  if(first) sqlEl.value = first.sql;
+  // Start with a genuinely blank editor; examples are opt-in and never preloaded.
+  sqlEl.value = "";
   highlight(); renderPanel(); renderPipe(false);
   await run(false); render(true);
+})();
+</script>
+<script>
+(() => {
+  const key = 'sql2py-theme';
+  const root = document.documentElement;
+  const saved = localStorage.getItem(key);
+  root.dataset.theme = saved === 'light' ? 'light' : 'dark';
+  function sync(){
+    document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+      const light = root.dataset.theme === 'light';
+      btn.textContent = light ? '☾ Dark mode' : '☀ Light mode';
+      btn.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+      btn.setAttribute('aria-pressed', String(light));
+    });
+    const meta=document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.content = root.dataset.theme === 'light' ? '#f4f7fb' : '#080d1b';
+  }
+  document.addEventListener('click', e => {
+    const btn=e.target.closest('[data-theme-toggle]');
+    if(!btn) return;
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem(key, root.dataset.theme);
+    sync();
+  });
+  document.addEventListener('DOMContentLoaded', sync);
+  sync();
 })();
 </script>
 </body>

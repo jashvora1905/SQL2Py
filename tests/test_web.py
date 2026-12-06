@@ -7,9 +7,9 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from sql2py.table import table_from_text  # noqa: E402
-from sql2py.web import EXAMPLES, ORDER, boot_catalog, run_pipeline, safe_name, STATE, state_json  # noqa: E402
+from sql2py.web import EXAMPLES, ORDER, boot_catalog, run_pipeline, safe_name, state_json  # noqa: E402
 
-FILES = sorted(glob.glob(os.path.join(os.path.dirname(__file__), "..", "data", "*.csv")))
+FILES = sorted(glob.glob(os.path.join(os.path.dirname(__file__), "fixtures", "*.csv")))
 
 
 def status(sql, cat=None, dry=False):
@@ -91,10 +91,15 @@ class PipelineTests(unittest.TestCase):
 
 
 class StateTests(unittest.TestCase):
+    def test_new_catalog_starts_without_preloaded_tables(self):
+        cat = boot_catalog([], None)
+        self.assertEqual(cat.current, "main")
+        self.assertEqual(cat.table_names(), [])
+
     def test_state_lists_databases_tables_and_views(self):
-        STATE["catalog"] = boot_catalog(FILES, None)
-        run_pipeline("CREATE VIEW v AS SELECT name FROM employees WHERE age > 40", STATE["catalog"])
-        s = state_json()
+        cat = boot_catalog(FILES, None)
+        run_pipeline("CREATE VIEW v AS SELECT name FROM employees WHERE age > 40", cat)
+        s = state_json("tester", cat)
         self.assertEqual(s["current"], "main")
         names = {t["name"]: t for t in s["tables"]}
         self.assertEqual(names["v"]["kind"], "view")

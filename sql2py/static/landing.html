@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d1b">
+<meta name="description" content="SQL to Python Compiler — understand how SQL becomes executable Python, step by step.">
+<title>SQL2Py — SQL to Python Compiler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080d1b;--panel:#101a2d;--panel2:#0c1425;--line:rgba(157,180,220,.16);--text:#f4f7ff;--muted:#9baac5;--cyan:#69e5df;--violet:#a996ff;--green:#a7f3c2;--mono:'DM Mono',monospace;--sans:'Manrope',system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 78% 4%,rgba(101,89,210,.19),transparent 34%),radial-gradient(ellipse at 7% 25%,rgba(39,190,190,.11),transparent 31%),var(--bg);color:var(--text);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}.wrap{width:min(1160px,calc(100% - 48px));margin:auto}.nav{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:17px;letter-spacing:-.04em}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),#8a8cff);display:grid;place-items:center;color:#07111d;font:700 17px var(--mono);box-shadow:0 7px 30px #69e5df30}.navlinks{display:flex;align-items:center;gap:30px;color:var(--muted);font-size:13px;font-weight:700}.navlinks a:hover{color:var(--text)}.nav-cta,.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:10px;padding:11px 17px;font-weight:800;font-size:13px;transition:.2s}.nav-cta{border:1px solid var(--line);background:#ffffff08}.nav-cta:hover{background:#ffffff13;border-color:#ffffff3b}.hero{display:grid;grid-template-columns:1.02fr .98fr;gap:60px;align-items:center;padding:92px 0 84px;min-height:620px}.eyebrow{display:inline-flex;align-items:center;gap:9px;padding:7px 11px;border:1px solid #69e5df40;border-radius:99px;background:#69e5df0c;color:var(--cyan);font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase}.pulse{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}h1{font-size:clamp(43px,5.2vw,68px);line-height:1.08;letter-spacing:-.065em;margin:24px 0 20px;font-weight:800}h1 .grad{background:linear-gradient(95deg,var(--cyan),#a9b5ff 70%,#d0aaff);-webkit-background-clip:text;background-clip:text;color:transparent}.lead{max-width:530px;color:var(--muted);font-size:16px;line-height:1.85;margin:0 0 30px}.actions{display:flex;gap:12px;flex-wrap:wrap}.btn-primary{background:linear-gradient(110deg,var(--cyan),#a5b4ff);color:#07111d;box-shadow:0 10px 35px #69e5df24}.btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 38px #69e5df35}.btn-ghost{border:1px solid var(--line);color:var(--text);background:#ffffff07}.btn-ghost:hover{background:#ffffff12}.micro{color:#7889a8;font-size:11px;margin-top:18px}.terminal{position:relative;border:1px solid #91a9d52b;background:linear-gradient(145deg,#111d32,#0b1221);border-radius:18px;box-shadow:0 30px 90px #0008,0 0 0 1px #ffffff05;overflow:hidden;transform:perspective(1000px) rotateY(-4deg) rotateX(2deg)}.terminal:before{content:'';position:absolute;inset:-1px;background:linear-gradient(130deg,#69e5df28,transparent 32%,#a996ff1c);pointer-events:none}.termbar{height:48px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 17px;gap:7px;color:#8292af;font:11px var(--mono)}.dot{width:8px;height:8px;border-radius:50%;background:#f47e87}.dot:nth-child(2){background:#f4c66d}.dot:nth-child(3){background:#6ed9ad}.termname{margin-left:9px}.termcontent{padding:23px 24px 25px;font:12px/2 var(--mono);color:#c5d2e8}.term-label{font-size:10px;color:#7184a7;letter-spacing:.12em;text-transform:uppercase;margin:0 0 7px}.sql{color:#c5d4ee}.kw{color:#b59dff}.str{color:#a6e7c0}.arrowline{display:flex;align-items:center;gap:10px;margin:15px 0;color:var(--cyan);font-size:10px;letter-spacing:.1em}.arrowline:before,.arrowline:after{content:'';height:1px;background:#69e5df40;flex:1}.py{color:#9ee5dc}.result{margin-top:18px;border:1px solid #69e5df25;background:#69e5df08;border-radius:10px;padding:12px 14px;color:#b9cbe4}.result strong{color:var(--green);font-weight:500}.term-foot{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:12px 18px;color:#8090ac;font:10px var(--mono)}.section{padding:82px 0;border-top:1px solid var(--line)}.section-head{text-align:center;max-width:650px;margin:0 auto 42px}.kicker{color:var(--cyan);font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase}.section h2{font-size:clamp(28px,3vw,40px);line-height:1.2;letter-spacing:-.05em;margin:12px 0}.section-head p{color:var(--muted);margin:0}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.feature{padding:24px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#ffffff08,#ffffff02);min-height:190px}.ficon{width:39px;height:39px;border:1px solid #69e5df35;background:#69e5df0d;color:var(--cyan);border-radius:11px;display:grid;place-items:center;font:16px var(--mono);margin-bottom:19px}.feature h3{font-size:15px;margin:0 0 8px}.feature p{font-size:13px;line-height:1.75;color:var(--muted);margin:0}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}.step{position:relative;padding:0 5px}.stepno{font:12px var(--mono);color:var(--cyan);border-bottom:1px solid #69e5df55;padding-bottom:12px;margin-bottom:17px}.step h3{font-size:16px;margin:0 0 8px}.step p{font-size:13px;color:var(--muted);margin:0}.cta{padding:52px;border:1px solid #8f9cff35;border-radius:20px;background:radial-gradient(ellipse at 100% 0%,#9c8cff24,transparent 45%),linear-gradient(120deg,#13283a,#15182e);display:flex;align-items:center;justify-content:space-between;gap:30px}.cta h2{font-size:30px;letter-spacing:-.05em;margin:0 0 7px}.cta p{color:var(--muted);margin:0;font-size:13px}.footer{padding:30px 0 40px;display:flex;align-items:center;justify-content:space-between;color:#73829d;font-size:11px}.footer .brand{font-size:13px;color:#cbd5e8}.footer .logo{width:28px;height:28px;border-radius:9px;font-size:12px}
+@media(max-width:850px){.hero{grid-template-columns:1fr;gap:48px;padding:70px 0}.terminal{max-width:650px;transform:none}.features{grid-template-columns:repeat(2,1fr)}.cta{padding:34px;align-items:flex-start;flex-direction:column}}@media(max-width:560px){.wrap{width:min(100% - 32px,1160px)}.nav{height:70px}.navlinks{gap:12px}.navlinks a:not(.nav-cta){display:none}.hero{padding:58px 0}.lead{font-size:14px}.features,.steps{grid-template-columns:1fr}.section{padding:62px 0}.termcontent{padding:17px 14px;font-size:10px;overflow:auto}.cta{padding:27px}.cta h2{font-size:25px}.footer{gap:15px;align-items:flex-start;flex-direction:column}}
+
+/* SQL2Py motion + visual system */
+:root{--bg:#070b17;--panel:#101a2d;--line:rgba(157,180,220,.16);--cyan:#69e5df;--violet:#a996ff}
+body{overflow-x:hidden;background:radial-gradient(ellipse at 50% -20%,#243b68 0,transparent 45%),radial-gradient(ellipse at 90% 45%,#25204c55,transparent 32%),#070b17}
+.ambient{position:absolute;z-index:-1;border-radius:50%;filter:blur(2px);pointer-events:none;opacity:.35;animation:float 13s ease-in-out infinite}
+.ambient-a{width:320px;height:320px;top:180px;left:-170px;background:radial-gradient(circle,#35d7d0 0,transparent 70%)}
+.ambient-b{width:420px;height:420px;top:520px;right:-240px;background:radial-gradient(circle,#8d72ff 0,transparent 70%);animation-delay:-5s}
+.ambient-c{width:260px;height:260px;top:1200px;left:20%;background:radial-gradient(circle,#3e8bce 0,transparent 70%);animation-delay:-8s}
+.nav{position:relative;z-index:2;backdrop-filter:blur(12px)}
+.logo{position:relative;overflow:hidden}.logo:after{content:'';position:absolute;inset:-60%;background:linear-gradient(110deg,transparent 40%,#fff9 50%,transparent 60%);transform:translateX(-100%) rotate(20deg);animation:shine 5s ease-in-out infinite}
+h1{animation:rise .8s .08s both}.eyebrow{animation:rise .65s both}.lead,.actions,.micro{animation:rise .8s .18s both}
+.terminal{animation:floatCard 7s ease-in-out infinite;transform-origin:center;will-change:transform}
+.terminal:after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 15%,#ffffff0a 48%,transparent 72%);transform:translateX(-120%);animation:scan 8s ease-in-out infinite}
+.termcontent{position:relative}.arrowline{animation:pulseLine 2.8s ease-in-out infinite}
+.result{animation:glow 3s ease-in-out infinite alternate}
+.feature,.step,.cta{transition:transform .28s ease,border-color .28s ease,background .28s ease}
+.feature:hover{transform:translateY(-7px);border-color:#69e5df70;background:linear-gradient(145deg,#69e5df12,#a996ff09)}
+.ficon{transition:transform .3s ease,box-shadow .3s ease}.feature:hover .ficon{transform:rotate(-7deg) scale(1.08);box-shadow:0 0 25px #69e5df25}
+.step:hover{transform:translateY(-4px)}.cta{box-shadow:0 25px 80px #0003}.cta:hover{border-color:#a996ff80}
+.reveal-on-scroll{opacity:0;transform:translateY(28px);transition:opacity .75s ease,transform .75s cubic-bezier(.2,.7,.2,1)}
+.reveal-on-scroll.is-visible{opacity:1;transform:translateY(0)}
+.feature{opacity:0;transform:translateY(16px)}.is-visible .feature{animation:rise .55s both}.is-visible .feature:nth-child(2){animation-delay:.08s}.is-visible .feature:nth-child(3){animation-delay:.16s}.is-visible .feature:nth-child(4){animation-delay:.24s}.is-visible .feature:nth-child(5){animation-delay:.32s}.is-visible .feature:nth-child(6){animation-delay:.4s}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes float{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(30px,-35px,0) scale(1.08)}}
+@keyframes floatCard{0%,100%{transform:perspective(1000px) rotateY(-4deg) rotateX(2deg) translateY(0)}50%{transform:perspective(1000px) rotateY(-2deg) rotateX(1deg) translateY(-9px)}}
+@keyframes shine{0%,72%,100%{transform:translateX(-100%) rotate(20deg)}88%{transform:translateX(100%) rotate(20deg)}}
+@keyframes scan{0%,58%,100%{transform:translateX(-120%)}78%{transform:translateX(120%)}}
+@keyframes pulseLine{0%,100%{opacity:.65}50%{opacity:1;text-shadow:0 0 14px #69e5df88}}
+@keyframes glow{from{box-shadow:0 0 0 #69e5df00}to{box-shadow:0 0 22px #69e5df12}}
+@media(max-width:850px){.terminal{animation:floatMobile 7s ease-in-out infinite}}
+@keyframes floatMobile{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.reveal-on-scroll{opacity:1;transform:none}.feature{opacity:1;transform:none}}
+
+
+/* Theme switching, readable type scale and tighter spacing */
+.theme-toggle{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;padding:9px 12px;font:700 13px var(--sans);cursor:pointer;white-space:nowrap;transition:.2s}
+.theme-toggle:hover{border-color:var(--cyan);transform:translateY(-1px)}
+body{font-size:16px}.nav{height:72px}.navlinks{gap:22px;font-size:14px}.nav-cta,.btn{font-size:14px;padding:12px 18px}
+.hero{padding:58px 0 56px;min-height:0;gap:42px}.lead{font-size:18px;line-height:1.7;margin-bottom:24px}.section{padding:58px 0}.section-head{margin-bottom:30px}.section-head p{font-size:16px}.feature{padding:22px;min-height:0}.feature h3{font-size:17px}.feature p,.step p{font-size:15px;line-height:1.65}.steps{gap:22px}.step h3{font-size:18px}.cta{padding:36px}.cta h2{font-size:32px}.cta p{font-size:15px}.footer{padding:22px 0 26px;font-size:13px;gap:16px;flex-wrap:wrap}
+@media(max-width:850px){.hero{padding:48px 0;gap:34px}.section{padding:48px 0}}
+@media(max-width:560px){.nav{height:auto;min-height:68px}.navlinks{gap:8px}.navlinks a:not(.nav-cta){display:none}.theme-toggle{font-size:12px;padding:8px}.hero{padding:42px 0}.lead{font-size:16px}.section{padding:42px 0}.footer{flex-direction:column;align-items:flex-start}}
+html[data-theme="light"]{--bg:#f4f7fb;--panel:#ffffff;--panel2:#edf2f8;--line:rgba(39,61,92,.16);--text:#17243a;--muted:#53647e;--cyan:#087f88;--violet:#6552bd;--green:#16834d}
+html[data-theme="light"] body{background:radial-gradient(ellipse at 78% 4%,rgba(101,89,210,.10),transparent 34%),radial-gradient(ellipse at 7% 25%,rgba(39,190,190,.10),transparent 31%),var(--bg);color:var(--text)}
+html[data-theme="light"] .nav-cta,html[data-theme="light"] .btn-ghost{background:#ffffff;border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .terminal{background:linear-gradient(145deg,#263650,#17243a);box-shadow:0 24px 60px #25395730}
+html[data-theme="light"] .feature{background:linear-gradient(145deg,#fff,#f7f9fd)}
+html[data-theme="light"] .cta{background:radial-gradient(ellipse at 100% 0%,#cfc8ff80,transparent 45%),linear-gradient(120deg,#e1f5f4,#ecebff)}
+html[data-theme="light"] .footer .brand{color:#263650}
+
+</style>
+</head>
+<body>
+<div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="ambient ambient-c"></div>
+<header class="wrap nav"><a class="brand" href="/"><span class="logo">S₂</span><span>SQL2Py</span></a><nav class="navlinks"><a href="#features">Features</a><a href="#workflow">How it works</a><button class="theme-toggle" type="button" data-theme-toggle>☀ Light mode</button><a class="nav-cta" href="/login">Sign in <span aria-hidden="true">↗</span></a></nav></header>
+<main>
+<section class="wrap hero reveal-on-scroll"><div><div class="eyebrow"><span class="pulse"></span> SQL → Python · Compiler Workbench</div><h1>From SQL logic<br>to <span class="grad">Python power.</span></h1><p class="lead">Explore how database queries translate into executable Python. Write SQL, follow the compiler pipeline, inspect each transformation, and understand what happens under the hood.</p><div class="actions"><a class="btn btn-primary" href="/login">Open the workbench <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="#workflow">See how it works <span aria-hidden="true">↓</span></a></div><div class="micro">A hands-on compiler environment. Your workspace starts empty and ready for your own data.</div></div>
+<div class="terminal" aria-label="Illustration of SQL being translated into Python"><div class="termbar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="termname">sql2py / compiler.py</span></div><div class="termcontent"><div class="term-label">01 — SQL input</div><div class="sql"><span class="kw">SELECT</span> department, <span class="kw">COUNT</span>(*) <span class="kw">AS</span> team_size<br><span class="kw">FROM</span> staff<br><span class="kw">WHERE</span> active = <span class="str">TRUE</span><br><span class="kw">GROUP BY</span> department;</div><div class="arrowline">LEX · PARSE · ANALYZE · GENERATE</div><div class="term-label">02 — Python output</div><div class="py">rows = [r <span class="kw">for</span> r <span class="kw">in</span> staff<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> r[<span class="str">'active'</span>]]<br><br>groups = group_by(rows, <span class="str">'department'</span>)<br>result = aggregate(groups, count)</div><div class="result"><strong>✓ Compilation complete</strong><br><span style="color:#8192ad">Pipeline stages ready to inspect</span></div></div><div class="term-foot"><span>WORKSPACE: READY</span><span>SQL → PYTHON</span></div></div>
+</section>
+<section class="section reveal-on-scroll" id="features"><div class="wrap"><div class="section-head"><div class="kicker">Built to make the process visible</div><h2>More than a query converter.</h2><p>Understand the journey from a SQL statement to its Python representation, one compiler stage at a time.</p></div><div class="features"><article class="feature"><div class="ficon">⌘</div><h3>Compiler pipeline</h3><p>Explore tokenization, parsing, semantic analysis, optimization, intermediate representation, and Python code generation.</p></article><article class="feature"><div class="ficon">{ }</div><h3>Readable Python output</h3><p>See generated Python code alongside the SQL statement that produced it.</p></article><article class="feature"><div class="ficon">▤</div><h3>Your own data</h3><p>Start with a clean workspace, upload CSV files, and create tables using SQL.</p></article><article class="feature"><div class="ficon">⌕</div><h3>Inspect every stage</h3><p>Trace how your query is processed and review the intermediate results at each step.</p></article><article class="feature"><div class="ficon">⚙</div><h3>Query execution</h3><p>Compile and run supported SQL statements in your personal workbench.</p></article><article class="feature"><div class="ficon">▣</div><h3>Saved workspaces</h3><p>Create an account to keep your databases and continue working across visits.</p></article></div></div></section>
+<section class="section reveal-on-scroll" id="workflow"><div class="wrap"><div class="section-head"><div class="kicker">Simple workflow</div><h2>Write it. Trace it. Understand it.</h2><p>Move from a SQL idea to generated Python with a clear view of the compiler's work.</p></div><div class="steps"><article class="step"><div class="stepno">01 / BRING YOUR DATA</div><h3>Set up your workspace</h3><p>Sign in, upload a CSV file or create a table directly with SQL. Your workspace is yours to shape.</p></article><article class="step"><div class="stepno">02 / WRITE YOUR QUERY</div><h3>Enter SQL</h3><p>Write a query in the editor and run it through the compiler workbench.</p></article><article class="step"><div class="stepno">03 / EXPLORE THE OUTPUT</div><h3>Follow the translation</h3><p>Inspect the compiler stages, generated Python, and execution result to see how it all fits together.</p></article></div></div></section>
+<section class="wrap reveal-on-scroll" style="padding:12px 0 78px"><div class="cta"><div><h2>Ready to see SQL differently?</h2><p>Open your compiler workbench and start with your own data.</p></div><a class="btn btn-primary" href="/login">Get started <span aria-hidden="true">→</span></a></div></section>
+</main>
+<footer class="wrap footer"><a class="brand" href="/"><span class="logo">S₂</span><span>SQL2Py</span></a><span>SQL to Python Compiler · Built for learning and exploration</span><span>© 2026 SQL2Py. All rights reserved.</span></footer>
+
+<script>
+(() => {
+  const items = document.querySelectorAll('.reveal-on-scroll');
+  if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    items.forEach(el => el.classList.add('is-visible'));
+    return;
+  }
+  const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
+  }), {threshold: 0.12});
+  items.forEach(el => observer.observe(el));
+})();
+</script>
+<script>
+(() => {
+  const key = 'sql2py-theme';
+  const root = document.documentElement;
+  const saved = localStorage.getItem(key);
+  root.dataset.theme = saved === 'light' ? 'light' : 'dark';
+  function sync(){
+    document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+      const light = root.dataset.theme === 'light';
+      btn.textContent = light ? '☾ Dark mode' : '☀ Light mode';
+      btn.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+      btn.setAttribute('aria-pressed', String(light));
+    });
+    const meta=document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.content = root.dataset.theme === 'light' ? '#f4f7fb' : '#080d1b';
+  }
+  document.addEventListener('click', e => {
+    const btn=e.target.closest('[data-theme-toggle]');
+    if(!btn) return;
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem(key, root.dataset.theme);
+    sync();
+  });
+  document.addEventListener('DOMContentLoaded', sync);
+  sync();
+})();
+</script>
+</body></html>

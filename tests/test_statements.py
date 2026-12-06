@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from sql2py import Catalog, CompileError, run_script, table_from_csv  # noqa: E402
 
-DATA = os.path.join(os.path.dirname(__file__), "..", "data")
+DATA = os.path.join(os.path.dirname(__file__), "fixtures")
 
 
 def fresh():

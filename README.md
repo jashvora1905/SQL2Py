@@ -12,15 +12,18 @@ SQL text -> Lexer -> Parser -> Semantic check -> Optimiser -> Three-Address Code
 
 ```bash
 python -m sql2py.web                    # web workbench at http://127.0.0.1:8000  (recommended)
-python -m sql2py "SELECT dept, COUNT(*) FROM employees GROUP BY dept"      # CLI, uses ./data/*.csv
+python -m sql2py "SELECT 1 + 1 AS result"                                  # CLI, starts with an empty database
 python -m sql2py                        # interactive prompt
-python demo.py                          # scripted demo of every phase
 python -m unittest discover -s tests    # 71 tests
 ```
 
 CLI options: `--csv file.csv` (repeatable), `--show tokens ast semantic optimize tac python | all`,
 `-o out.py` (save generated Python), `--no-run`, `--db-dir DIR` (keep databases on disk).
 Several statements can be given at once, separated by `;`.
+
+`python -m sql2py.web` asks you to sign in or create an account the first time you open it.
+Everything you do after that (databases, tables, uploaded CSVs) is saved under your account and
+is there again the next time you log in, from the same browser or a different one.
 
 ## Supported SQL
 
@@ -49,14 +52,18 @@ functions, `AUTO_INCREMENT`, foreign keys.
 ## Web workbench
 
 `python -m sql2py.web` starts a local server (standard library only) and opens the browser.
-Options: `--port 8080`, `--csv file.csv` (repeatable), `--db-dir DIR` (databases survive restarts), `--no-browser`.
+Options: `--port 8080`, `--csv file.csv` (repeatable, what a brand-new account starts with),
+`--data-dir DIR` (where accounts and saved databases live; default `~/.sql2py_workbench`), `--no-browser`.
 
+* sign in or create an account on first visit; passwords are salted + hashed (PBKDF2), never stored in plain text
+* everything in the Databases panel is private to your account and saved to disk after every change that
+  modifies data, so it's exactly as you left it the next time you log in (same machine, any browser)
 * live editor with highlighting; single statements compile as you type (statements that change data wait for **Run query** / Ctrl+Enter)
 * scripts with several statements run in order; click a statement chip to inspect its phases
 * the Syntax tree phase draws a real tree diagram (colour-coded nodes, labelled edges, click a node to collapse it, zoom, full screen, or switch to an outline view)
 * pipeline strip: Tokens, Syntax tree, Checks, Optimize, Three-address code, Python, Result - if a statement fails, the failing stage turns red and the bad token is underlined
-* databases panel: switch database, click a column to insert it, **Add CSV** (or drag a file) to add a table, **Reset** to reload the sample data
-* 36 grouped examples (joins, subqueries, CTEs, set operations, functions, DDL/DML scripts, error cases)
+* databases panel: starts empty; create tables with SQL or use **Add CSV** (or drag a file) to add a table. **Clear workspace** removes all databases and tables in the account.
+* optional grouped query examples (joins, subqueries, CTEs, set operations, functions, DDL/DML scripts, error cases); examples are never loaded automatically and require matching tables where applicable
 
 ## Where each compiler phase lives
 
@@ -77,7 +84,9 @@ Options: `--port 8080`, `--csv file.csv` (repeatable), `--db-dir DIR` (databases
 set operations, functions ...) and a 10-statement DML script run in SQLite and in the generated Python must
 give identical results.
 
-## Sample data (`data/`)
+## Your data
 
-`employees`, `departments`, `orders`, `customers` - loaded into database `main`.
-Your own CSV (first row = column names) becomes a table named after the file.
+The workbench and CLI start with an empty `main` database. Add your own CSV (first row = column names) using **Add CSV** in the workbench or `--csv file.csv` in the CLI. You can also create tables and insert rows with SQL. No bundled CSV data is loaded automatically.
+
+
+The CSV files under `tests/fixtures/` are retained only as automated-test fixtures; the application and CLI do not load them unless a CSV path is explicitly passed with `--csv`.

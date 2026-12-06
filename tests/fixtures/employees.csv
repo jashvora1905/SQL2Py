@@ -1,0 +1,11 @@
+id,name,dept,city,salary,age,bonus,active
+1,Aarav Shah,Engineering,Mumbai,85000,29,5000,true
+2,Diya Patel,Engineering,Pune,92000,34,8000,true
+3,Rohan Mehta,Sales,Mumbai,56000,27,,true
+4,Isha Nair,Sales,Delhi,61000,31,3000,false
+5,Kabir Singh,HR,Delhi,48000,45,,true
+6,Meera Iyer,Engineering,Bengaluru,110000,38,12000,true
+7,Vikram Rao,Marketing,Pune,52000,26,1500,true
+8,Ananya Das,Marketing,Mumbai,58000,30,,false
+9,Arjun Verma,HR,Mumbai,51000,41,2000,true
+10,Sneha Kulkarni,Sales,Pune,64500.50,35,4000,true

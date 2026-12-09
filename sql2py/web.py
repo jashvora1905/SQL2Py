@@ -355,10 +355,12 @@ class Handler(BaseHTTPRequestHandler):
         return CONFIG["users"].user_for_session(token) if token else None
 
     def set_session_cookie(self, token):
-        self.send_header("Set-Cookie", f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={SESSION_MAX_AGE}")
+        secure = "; Secure" if os.environ.get("K_SERVICE") else ""
+        self.send_header("Set-Cookie", f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax{secure}; Max-Age={SESSION_MAX_AGE}")
 
     def clear_session_cookie(self):
-        self.send_header("Set-Cookie", f"{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0")
+        secure = "; Secure" if os.environ.get("K_SERVICE") else ""
+        self.send_header("Set-Cookie", f"{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax{secure}; Max-Age=0")
 
     def send_html_file(self, path, status=200):
         with open(path, "rb") as f:
@@ -499,14 +501,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def make_server(port):
-    last = None
-    for p in range(port, port + 20):
-        try:
-            return ThreadingHTTPServer(("127.0.0.1", p), Handler)
-        except OSError as e:
-            last = e
-    raise last
+def make_server(port, host="0.0.0.0"):
+    # Cloud Run routes traffic to the container on PORT. Binding to loopback
+    # (127.0.0.1) would make the service unreachable from the platform proxy.
+    return ThreadingHTTPServer((host, port), Handler)
 
 
 def main(argv=None):
@@ -514,7 +512,7 @@ def main(argv=None):
     ap.add_argument("--csv", action="append", metavar="FILE", help="optionally preload a CSV file for new accounts (repeatable); no files are loaded by default")
     ap.add_argument("--data-dir", metavar="DIR", default=DEFAULT_DATA_DIR,
                     help=f"where accounts and each user's saved databases live (default: {DEFAULT_DATA_DIR})")
-    ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args(argv)
 
@@ -524,9 +522,10 @@ def main(argv=None):
     CONFIG["data_dir"] = args.data_dir
     CONFIG["users"] = Users(args.data_dir)
 
-    server = make_server(args.port)
-    url = f"http://127.0.0.1:{server.server_address[1]}"
-    print(f"SQL-to-Python workbench running at {url}   (Ctrl+C to stop)")
+    host = "0.0.0.0" if os.environ.get("K_SERVICE") else "127.0.0.1"
+    server = make_server(args.port, host=host)
+    url = f"http://{host}:{server.server_address[1]}"
+    print(f"SQL-to-Python workbench listening on {host}:{server.server_address[1]}   (Ctrl+C to stop)")
     print(f"Accounts and saved databases are stored in: {os.path.abspath(args.data_dir)}")
     if not args.no_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()

@@ -1,92 +1,242 @@
-# SQL-to-Python Compiler (prototype)
+# SQL2Py — SQL to Python Compiler
 
-Compiler Design mini-project - BTech CSBS.
-Translates SQL into executable Python and runs it on CSV files / in-memory databases.
+**SQL2Py** is a browser-based SQL-to-Python compiler that translates SQL queries into executable Python code through a structured compiler pipeline.
 
+It provides an interactive environment where users can write SQL queries, visualize compilation stages, inspect generated Python code, execute queries, and manage databases through a web-based workbench.
+
+The project aims to make compiler design more interactive and demonstrate how high-level SQL statements can be transformed into executable Python instructions.
+
+---
+
+## Key Features
+
+### 1. SQL-to-Python Compiler
+
+SQL2Py implements a multi-stage compiler that translates SQL queries into Python code.
+
+The compilation pipeline includes:
+
+- **Lexical Analysis:** Converts SQL queries into tokens.
+- **Syntax Analysis:** Parses tokens and constructs an Abstract Syntax Tree (AST).
+- **Semantic Analysis:** Validates queries and resolves identifiers.
+- **Optimization:** Applies query and expression optimizations.
+- **Intermediate Code Generation:** Generates Three-Address Code (TAC).
+- **Python Code Generation:** Converts intermediate code into executable Python.
+- **Execution:** Executes the generated code and displays query results.
+
+### 2. Interactive SQL Workbench
+
+- Browser-based SQL editor.
+- SQL syntax highlighting.
+- Interactive query execution.
+- Generated Python code preview.
+- Compilation error reporting.
+- Visual representation of compiler stages.
+- Abstract Syntax Tree visualization.
+- Intermediate code inspection.
+- Query output and result display.
+- Support for multiple SQL statements.
+
+### 3. Database Management
+
+- Create and manage databases.
+- Create, modify, and delete tables.
+- Insert, update, and delete records.
+- Import CSV files as database tables.
+- Manage multiple databases and tables.
+- Maintain user-specific database workspaces.
+
+### 4. SQL Language Support
+
+SQL2Py supports a wide range of SQL statements and expressions.
+
+| Category | Supported Features |
+|---|---|
+| Database | CREATE DATABASE, DROP DATABASE, USE, SHOW DATABASES |
+| Tables | CREATE TABLE, DROP TABLE, ALTER TABLE, TRUNCATE |
+| Data Manipulation | INSERT, UPDATE, DELETE |
+| Queries | SELECT, DISTINCT, WHERE, GROUP BY, HAVING |
+| Joins | INNER, LEFT, RIGHT, FULL OUTER, CROSS |
+| Subqueries | Scalar subqueries, IN, EXISTS, derived tables |
+| CTEs | WITH clauses |
+| Set Operations | UNION, INTERSECT, EXCEPT |
+| Aggregations | COUNT, SUM, AVG, MIN, MAX |
+| Expressions | CASE, CAST, BETWEEN, LIKE, IS NULL |
+| Functions | UPPER, LOWER, TRIM, CONCAT, ROUND, ABS, COALESCE and more |
+
+Additional supported capabilities include:
+
+- Primary key and unique constraints.
+- NOT NULL and DEFAULT constraints.
+- Column and table aliases.
+- ORDER BY.
+- LIMIT and OFFSET.
+- Views.
+- EXPLAIN statements.
+- SQL NULL semantics.
+
+### 5. User Authentication
+
+SQL2Py includes an integrated user authentication system.
+
+- User registration and login.
+- Secure password hashing using PBKDF2-HMAC-SHA256 with individual salts.
+- Session-based authentication.
+- User-specific database workspaces.
+- Separate user data management.
+
+### 6. Admin Dashboard
+
+An integrated administrative dashboard provides insights into application usage and user activity.
+
+**Dashboard analytics include:**
+
+| Metric | Description |
+|---|---|
+| Total Users | Total registered accounts |
+| Active Sessions | Currently valid user sessions |
+| Query Executions | Number of query execution requests |
+| Workspaces | User workspace information |
+| User Overview | Registered usernames and signup dates |
+| Last Login | Most recent recorded login |
+| Login History | Recent successful login activity |
+| Query Activity | Recent query execution records |
+
+Additional capabilities:
+
+- Search registered users.
+- Monitor user registrations.
+- Review login activity.
+- Track query usage.
+- Server-side admin access protection.
+
+---
+
+## Compiler Architecture
+
+SQL2Py follows a structured compiler architecture:
+
+```text
+              SQL Query
+                  |
+                  v
+           Lexical Analysis
+                  |
+                  v
+           Syntax Analysis
+                  |
+                  v
+       Abstract Syntax Tree
+                  |
+                  v
+          Semantic Analysis
+                  |
+                  v
+              Optimizer
+                  |
+                  v
+       Three-Address Code
+                  |
+                  v
+       Python Code Generator
+                  |
+                  v
+          Query Execution
+                  |
+                  v
+          Output / Results
 ```
-SQL text -> Lexer -> Parser -> Semantic check -> Optimiser -> Three-Address Code -> Python code -> run
-            tokens    AST      typed/validated    folded AST    pipeline of TAC      query(tables) / execute(db)
+
+Each stage performs a specific transformation, making the compilation process easier to understand, inspect, and debug.
+
+---
+
+## Technology Stack
+
+| Component | Technology |
+|---|---|
+| Programming Language | Python |
+| Compiler Design | Custom SQL Compiler |
+| Frontend | HTML, CSS, JavaScript |
+| Backend | Python |
+| Web Server | Python ThreadingHTTPServer |
+| Authentication | PBKDF2-HMAC-SHA256 |
+| Data Management | JSON and File-based Storage |
+| Version Control | Git and GitHub |
+
+The core compiler is implemented using Python's standard library.
+
+---
+
+## Project Structure
+
+```text
+SQL2Py/
+│
+├── sql2py/
+│   ├── __init__.py
+│   ├── lexer.py
+│   ├── parser.py
+│   ├── ast_nodes.py
+│   ├── semantic.py
+│   ├── optimizer.py
+│   ├── ir.py
+│   ├── codegen.py
+│   ├── compiler.py
+│   ├── statements.py
+│   ├── table.py
+│   ├── catalog.py
+│   ├── auth.py
+│   ├── web.py
+│   ├── errors.py
+│   ├── __main__.py
+│   │
+│   └── static/
+│       ├── landing.html
+│       ├── login.html
+│       ├── index.html
+│       └── admin.html
+│
+├── tests/
+└── README.md
 ```
 
-## Quick start (Python 3.10+, no dependencies)
+---
 
-```bash
-python -m sql2py.web                    # web workbench at http://127.0.0.1:8000  (recommended)
-python -m sql2py "SELECT 1 + 1 AS result"                                  # CLI, starts with an empty database
-python -m sql2py                        # interactive prompt
-python -m unittest discover -s tests    # 71 tests
-```
+## Try SQL2Py
 
-CLI options: `--csv file.csv` (repeatable), `--show tokens ast semantic optimize tac python | all`,
-`-o out.py` (save generated Python), `--no-run`, `--db-dir DIR` (keep databases on disk).
-Several statements can be given at once, separated by `;`.
+Experience SQL2Py directly through the live web application:
 
-`python -m sql2py.web` asks you to sign in or create an account the first time you open it.
-Everything you do after that (databases, tables, uploaded CSVs) is saved under your account and
-is there again the next time you log in, from the same browser or a different one.
+**[Launch SQL2Py](https://sql2py-483024068602.asia-south1.run.app/)**
 
-## Supported SQL
+Create an account or log in to access the SQL-to-Python compiler and explore its features directly in your browser.
 
-| Area | Statements / features |
-|------|-----------------------|
-| Databases | `CREATE DATABASE [IF NOT EXISTS]`, `DROP DATABASE [IF EXISTS]`, `USE`, `SHOW DATABASES`, `SHOW TABLES [FROM db]`, `db.table` names |
-| Tables | `CREATE TABLE` (INT, BIGINT, FLOAT, DOUBLE, DECIMAL(p,s), VARCHAR(n), CHAR(n), TEXT, DATE, DATETIME, BOOLEAN; `NOT NULL`, `PRIMARY KEY` incl. composite, `UNIQUE`, `DEFAULT`), `CREATE TABLE ... AS SELECT`, `DROP TABLE`, `TRUNCATE`, `ALTER TABLE ADD/DROP/RENAME COLUMN, RENAME TO` |
-| Inspect | `DESCRIBE t` / `DESC t` / `SHOW COLUMNS FROM t`, `SHOW CREATE TABLE`, `EXPLAIN <statement>` (prints the three-address code) |
-| Views | `CREATE [OR REPLACE] VIEW`, `DROP VIEW` |
-| Data changes | `INSERT ... VALUES (...), (...)`, `INSERT ... SELECT`, `UPDATE ... SET ... [WHERE]`, `DELETE FROM ... [WHERE]` - constraints (type, NOT NULL, PK, UNIQUE) are enforced and failed statements change nothing |
-| SELECT | `DISTINCT`, expressions and aliases, `WHERE`, `GROUP BY`, `HAVING`, `ORDER BY` (column, alias, position), `LIMIT n [OFFSET m]` |
-| Joins | `INNER`, `LEFT`, `RIGHT`, `FULL [OUTER]`, `CROSS`, comma joins, `ON`, `USING`, self joins, table aliases, `alias.*` |
-| Subqueries | scalar subquery, `IN (SELECT ..)`, `EXISTS`, derived tables `FROM (SELECT ..) alias`, `WITH` (CTEs) |
-| Set operations | `UNION [ALL]`, `INTERSECT [ALL]`, `EXCEPT [ALL]` with `ORDER BY` / `LIMIT` |
-| Expressions | `= != <> < <= > >=`, `AND OR NOT`, `+ - * / %`, `||`, `IN (...)`, `BETWEEN`, `LIKE`, `IS [NOT] NULL`, `CASE`, `CAST` |
-| Aggregates | `COUNT(*)`, `COUNT/SUM/AVG/MIN/MAX`, `COUNT(DISTINCT x)` |
-| Functions | UPPER LOWER TRIM LTRIM RTRIM LENGTH SUBSTR REPLACE CONCAT ABS SIGN ROUND CEIL FLOOR SQRT POWER MOD COALESCE IFNULL NULLIF |
+No local installation or configuration is required.
 
-SQL NULL semantics are followed (three-valued logic, NULLs ignored by aggregates, NULLs sorted last).
-Identifiers are case-insensitive; quote odd names with `"double quotes"` or backticks.
+## Future Enhancements
 
-**Not supported** (would need new compiler features): window functions (`OVER`), correlated subqueries,
-recursive CTEs, indexes, triggers, stored procedures, transactions (`BEGIN/COMMIT`), `GRANT`, date/time
-functions, `AUTO_INCREMENT`, foreign keys.
+Potential areas of improvement include:
 
-## Web workbench
+- Support for additional SQL constructs.
+- Window functions and advanced analytical queries.
+- Improved query optimization techniques.
+- Query history and saved SQL scripts.
+- Export generated Python code.
+- Enhanced compiler visualization.
+- More detailed usage analytics.
+- Improved database management capabilities.
 
-`python -m sql2py.web` starts a local server (standard library only) and opens the browser.
-Options: `--port 8080`, `--csv file.csv` (repeatable, what a brand-new account starts with),
-`--data-dir DIR` (where accounts and saved databases live; default `~/.sql2py_workbench`), `--no-browser`.
+---
 
-* sign in or create an account on first visit; passwords are salted + hashed (PBKDF2), never stored in plain text
-* everything in the Databases panel is private to your account and saved to disk after every change that
-  modifies data, so it's exactly as you left it the next time you log in (same machine, any browser)
-* live editor with highlighting; single statements compile as you type (statements that change data wait for **Run query** / Ctrl+Enter)
-* scripts with several statements run in order; click a statement chip to inspect its phases
-* the Syntax tree phase draws a real tree diagram (colour-coded nodes, labelled edges, click a node to collapse it, zoom, full screen, or switch to an outline view)
-* pipeline strip: Tokens, Syntax tree, Checks, Optimize, Three-address code, Python, Result - if a statement fails, the failing stage turns red and the bad token is underlined
-* databases panel: starts empty; create tables with SQL or use **Add CSV** (or drag a file) to add a table. **Clear workspace** removes all databases and tables in the account.
-* optional grouped query examples (joins, subqueries, CTEs, set operations, functions, DDL/DML scripts, error cases); examples are never loaded automatically and require matching tables where applicable
+## Project Information
 
-## Where each compiler phase lives
+| Attribute | Details |
+|---|---|
+| Project Name | SQL2Py |
+| Project Type | SQL-to-Python Compiler |
+| Domain | Compiler Design / Software Development |
+| Primary Language | Python |
+| Frontend | HTML, CSS, JavaScript |
+| Developer | Jash Vora |
 
-| Phase (synopsis)          | File                 | What it does |
-|---------------------------|----------------------|--------------|
-| Lexical analysis          | `sql2py/lexer.py`    | regex tokenizer with line/col tracking; context-sensitive keywords |
-| Syntax analysis + AST     | `parser.py`, `ast_nodes.py` | recursive descent (full grammar in the docstring) |
-| Semantic analysis         | `semantic.py` (queries), `statements.py` (DDL/DML) | name resolution, joins, type checking, GROUP BY rules, constraints, "did you mean" hints |
-| Optimisation              | `optimizer.py`, `ir.py` | constant folding, boolean / CASE simplification, negation folding, dead-filter removal, CSE; also inside subqueries and joins |
-| Intermediate code (TAC)   | `ir.py`              | relational pipeline + real `t1 = a op b` instructions, subqueries as separate programs |
-| Target code generation    | `codegen.py`, `statements.py` | standalone `query(tables)` script for SELECT, `execute(db)` for everything else |
-| Storage                   | `table.py`, `catalog.py` | typed tables, constraints, databases, views, save/load to disk |
-| Driver / CLI / Web        | `compiler.py`, `__main__.py`, `web.py`, `static/index.html` | |
-
-## Testing
-
-71 tests: unit tests per phase, plus **differential tests** - about 95 SELECT queries (joins, subqueries,
-set operations, functions ...) and a 10-statement DML script run in SQLite and in the generated Python must
-give identical results.
-
-## Your data
-
-The workbench and CLI start with an empty `main` database. Add your own CSV (first row = column names) using **Add CSV** in the workbench or `--csv file.csv` in the CLI. You can also create tables and insert rows with SQL. No bundled CSV data is loaded automatically.
-
-
-The CSV files under `tests/fixtures/` are retained only as automated-test fixtures; the application and CLI do not load them unless a CSV path is explicitly passed with `--csv`.
+---

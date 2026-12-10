@@ -42,6 +42,8 @@ DEFAULT_DATA_DIR = os.path.join(os.path.expanduser("~"), ".sql2py_workbench")
 # CONFIG holds everything shared across requests/threads; CATALOGS caches one
 # Catalog per signed-in user so repeated requests don't reload from disk.
 CONFIG = {"files": None, "data_dir": None, "users": None}
+ACTIVITY = {"signups": [], "logins": [], "queries": []}
+ACTIVITY_PATH = None
 CATALOGS = {}
 LOCK = threading.RLock()
 
@@ -182,6 +184,68 @@ def state_json(username, cat):
 
 def persist(username):
     CATALOGS[username].save(user_dir(username))
+
+
+def load_activity(path):
+    """Load lightweight product-usage events from the temporary data directory."""
+    global ACTIVITY, ACTIVITY_PATH
+    ACTIVITY_PATH = os.path.join(path, "activity.json")
+    try:
+        with open(ACTIVITY_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            ACTIVITY = {k: data.get(k, []) for k in ("signups", "logins", "queries")}
+    except (OSError, json.JSONDecodeError):
+        ACTIVITY = {"signups": [], "logins": [], "queries": []}
+
+
+def record_activity(kind, **fields):
+    """Append a minimal event; never store passwords, session tokens, or SQL text."""
+    if kind not in ACTIVITY:
+        return
+    ACTIVITY[kind].append({"timestamp": time.time(), **fields})
+    # Keep the dashboard bounded on a small ephemeral instance.
+    ACTIVITY[kind] = ACTIVITY[kind][-5000:]
+    if ACTIVITY_PATH:
+        tmp = ACTIVITY_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(ACTIVITY, f)
+        os.replace(tmp, ACTIVITY_PATH)
+
+
+def admin_username():
+    return (os.environ.get("SQL2PY_ADMIN_USERNAME") or "").strip().lower()
+
+
+def is_admin(username):
+    configured = admin_username()
+    return bool(configured and username and username.lower() == configured)
+
+
+def admin_stats():
+    users = CONFIG["users"].users
+    now = time.time()
+    active_sessions = [row for row in CONFIG["users"].sessions.values()
+                       if now - row.get("created", 0) <= SESSION_MAX_AGE]
+    signups = sorted(ACTIVITY["signups"], key=lambda x: x["timestamp"], reverse=True)
+    logins = sorted(ACTIVITY["logins"], key=lambda x: x["timestamp"], reverse=True)
+    queries = sorted(ACTIVITY["queries"], key=lambda x: x["timestamp"], reverse=True)
+    last_login = {}
+    for event in logins:
+        last_login.setdefault(event["username"].lower(), event["timestamp"])
+    user_rows = []
+    for key, row in users.items():
+        username = row.get("name", key)
+        user_rows.append({"username": username, "created": row.get("created"),
+                          "last_login": last_login.get(key),
+                          "active_sessions": sum(1 for x in active_sessions if x.get("user", "").lower() == key)})
+    user_rows.sort(key=lambda x: x.get("created") or 0, reverse=True)
+    workspace_root = os.path.join(CONFIG["data_dir"], "users")
+    workspaces = sum(1 for x in user_rows if os.path.isdir(os.path.join(workspace_root, Users.safe_dirname(x["username"]))))
+    return {"total_users": len(users), "active_sessions": len(active_sessions),
+            "query_executions": len(queries), "workspaces": workspaces,
+            "users": user_rows, "signups": signups[:100], "logins": logins[:100],
+            "queries": queries[:100], "storage_notice": "Temporary instance storage: records can be lost when Cloud Run replaces an instance. Multiple instances do not share this JSON file."}
 
 
 # --------------------------------------------------------------- pipeline
@@ -396,6 +460,21 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_html_file(INDEX)
         elif path == "/api/me":
             self.send_json({"user": user})
+        elif path == "/admin":
+            if not user:
+                self.redirect("/login")
+            elif not is_admin(user):
+                self.send_json({"error": "Admin access required."}, 403)
+            else:
+                self.send_html_file(os.path.join(HERE, "static", "admin.html"))
+        elif path == "/api/admin/stats":
+            if not user:
+                self.send_json({"error": "Sign in first."}, 401)
+            elif not is_admin(user):
+                self.send_json({"error": "Admin access required."}, 403)
+            else:
+                with LOCK:
+                    self.send_json(admin_stats())
         elif path == "/api/state":
             if not user:
                 self.send_json({"error": "Sign in first."}, 401)
@@ -428,6 +507,11 @@ class Handler(BaseHTTPRequestHandler):
                 cat = get_catalog(user)
                 if path == "/api/compile":
                     res = run_pipeline(str(data.get("sql", "")), cat, bool(data.get("dry")))
+                    # The editor sends dry-run requests while the user types. Count only
+                    # explicit Run query requests as query executions.
+                    if str(data.get("sql", "")).strip() and not bool(data.get("dry")):
+                        record_activity("queries", username=user, ok=bool(res.get("ok")),
+                                        statements=len(res.get("statements", [])))
                     if res["changed"]:
                         persist(user)
                     self.send_json(res)
@@ -461,6 +545,8 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 name = CONFIG["users"].register(str(data.get("username", "")), str(data.get("password", "")))
                 token = CONFIG["users"].create_session(name)
+                record_activity("signups", username=name)
+                record_activity("logins", username=name)
                 cat = get_catalog(name)
                 body = json.dumps({"user": name, **state_json(name, cat)}).encode()
             self.send_response(200)
@@ -477,6 +563,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 name = CONFIG["users"].verify(str(data.get("username", "")), str(data.get("password", "")))
                 token = CONFIG["users"].create_session(name)
+                record_activity("logins", username=name)
                 cat = get_catalog(name)
                 body = json.dumps({"user": name, **state_json(name, cat)}).encode()
             self.send_response(200)
@@ -521,6 +608,7 @@ def main(argv=None):
     CONFIG["files"] = files
     CONFIG["data_dir"] = args.data_dir
     CONFIG["users"] = Users(args.data_dir)
+    load_activity(args.data_dir)
 
     host = "0.0.0.0" if os.environ.get("K_SERVICE") else "127.0.0.1"
     server = make_server(args.port, host=host)

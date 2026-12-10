@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220"><title>SQL2Py — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f7;--card:#fff;--ink:#17243d;--muted:#64748b;--line:#dce3ed;--navy:#111c32;--blue:#3677d5;--green:#159477;--amber:#b87918}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Manrope,system-ui,sans-serif}header{background:var(--navy);color:#fff;padding:22px max(22px,calc((100vw - 1300px)/2));display:flex;align-items:center;gap:14px;flex-wrap:wrap}header h1{font-size:22px;margin:0;font-weight:800}header p{margin:2px 0 0;color:#aab8cf}.tag{margin-left:auto;border:1px solid #40516d;border-radius:99px;padding:5px 10px;color:#d9e5f7;font-size:12px}.wrap{max-width:1300px;margin:24px auto;padding:0 20px}.notice{background:#fff7e6;border:1px solid #f1d7a4;color:#775314;padding:12px 14px;border-radius:9px;margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.metric,.panel{background:var(--card);border:1px solid var(--line);border-radius:11px}.metric{padding:17px}.metric .label{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}.metric .value{font-size:29px;font-weight:800;margin-top:5px}.metric .sub{font-size:12px;color:var(--muted)}.panel{margin-top:18px;overflow:hidden}.panel-head{padding:15px 17px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.panel h2{font-size:15px;margin:0}.panel-head input{border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-width:210px;font:inherit}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:650px}th,td{text-align:left;padding:10px 14px;border-bottom:1px solid #edf1f6;font-size:13px}th{background:#f8fafc;color:#5c6b81;font-size:11px;text-transform:uppercase;letter-spacing:.05em}td.mono{font-family:'DM Mono',monospace;font-size:12px}.empty{padding:22px;color:var(--muted)}.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}.status{color:var(--muted);font-size:12px}.refresh{border:1px solid #cbd5e1;background:#fff;border-radius:7px;padding:7px 11px;font-weight:700;cursor:pointer}.error{color:#b42332;padding:18px}@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}}@media(max-width:480px){.grid{grid-template-columns:1fr}.wrap{padding:0 12px}header{padding:18px 14px}.tag{margin-left:0}}
+</style></head>
+<body>
+<header><div><h1>SQL2Py <span style="font-weight:500;color:#9fb0ca">/ Admin</span></h1><p>Product activity and account overview</p></div><span class="tag">ADMIN CONSOLE · PREVIEW</span></header>
+<main class="wrap">
+<div class="notice"><strong>Temporary storage notice:</strong> This dashboard reads the app's local JSON files. On Cloud Run these are stored in temporary instance storage, can be lost when an instance is replaced, and are not shared across multiple instances. Treat these metrics as a preview, not durable analytics.</div>
+<div id="error" class="error" hidden></div>
+<section class="grid" aria-label="Overview metrics">
+<div class="metric"><div class="label">Registered users</div><div class="value" id="users">—</div><div class="sub">Accounts in current instance</div></div>
+<div class="metric"><div class="label">Active sessions</div><div class="value" id="sessions">—</div><div class="sub">Unexpired sessions in memory/storage</div></div>
+<div class="metric"><div class="label">Query executions</div><div class="value" id="queries">—</div><div class="sub">Recorded compile requests</div></div>
+<div class="metric"><div class="label">Workspaces</div><div class="value" id="workspaces">—</div><div class="sub">User workspace folders present</div></div>
+</section>
+<section class="panel"><div class="panel-head"><h2>Registered users</h2><input id="search" placeholder="Search username…" aria-label="Search users"><span class="status" id="userCount"></span></div><div class="table-wrap"><table><thead><tr><th>Username</th><th>Registered</th><th>Last login</th><th>Active sessions</th></tr></thead><tbody id="userRows"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div></section>
+<div class="cols">
+<section class="panel"><div class="panel-head"><h2>Recent login history</h2><span class="status">Latest 100 events</span></div><div class="table-wrap"><table><thead><tr><th>User</th><th>Login time</th></tr></thead><tbody id="loginRows"><tr><td colspan="2" class="empty">Loading…</td></tr></tbody></table></div></section>
+<section class="panel"><div class="panel-head"><h2>Recent query activity</h2><span class="status">SQL text is not stored</span></div><div class="table-wrap"><table><thead><tr><th>User</th><th>Time</th><th>Result</th><th>Statements</th></tr></thead><tbody id="queryRows"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div></section>
+</div>
+<section class="panel"><div class="panel-head"><h2>Recent registrations</h2><button class="refresh" id="refresh">Refresh data</button></div><div class="table-wrap"><table><thead><tr><th>User</th><th>Signup time</th></tr></thead><tbody id="signupRows"><tr><td colspan="2" class="empty">Loading…</td></tr></tbody></table></div></section>
+<p class="status" style="text-align:right;margin:16px 2px">SQL2Py Admin · <a href="/app">Return to compiler</a></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let userData=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date=v=>v?new Date(v*1000).toLocaleString(): '—';
+function rows(id,items,cols,empty){$(id).innerHTML=items.length?items.map(x=>'<tr>'+cols.map(c=>'<td class="'+(c.mono?'mono':'')+'">'+esc(c.get(x))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+cols.length+'" class="empty">'+empty+'</td></tr>';}
+function renderUsers(){const q=$('search').value.trim().toLowerCase();const filtered=userData.filter(u=>u.username.toLowerCase().includes(q));rows('userRows',filtered,[{get:x=>x.username,mono:true},{get:x=>date(x.created)},{get:x=>date(x.last_login)},{get:x=>x.active_sessions}],'No matching users.');$('userCount').textContent=filtered.length+' shown';}
+async function load(){ $('error').hidden=true;try{const r=await fetch('/api/admin/stats',{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to load admin data');$('users').textContent=d.total_users;$('sessions').textContent=d.active_sessions;$('queries').textContent=d.query_executions;$('workspaces').textContent=d.workspaces;userData=d.users||[];renderUsers();rows('loginRows',d.logins||[],[{get:x=>x.username,mono:true},{get:x=>date(x.timestamp)}],'No login events recorded yet.');rows('queryRows',d.queries||[],[{get:x=>x.username,mono:true},{get:x=>date(x.timestamp)},{get:x=>x.ok?'Success':'Failed'},{get:x=>x.statements}],'No query activity recorded yet.');rows('signupRows',d.signups||[],[{get:x=>x.username,mono:true},{get:x=>date(x.timestamp)}],'No signup events recorded yet.');}catch(e){$('error').textContent=e.message;$('error').hidden=false;}}
+$('search').addEventListener('input',renderUsers);$('refresh').addEventListener('click',load);load();
+</script></body></html>
